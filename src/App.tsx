@@ -5,62 +5,79 @@ import { MenuEditPage } from './pages/MenuEditPage';
 import { MenuImportPage } from './pages/MenuImportPage';
 import { LoginPage } from './pages/LoginPage';
 import { ExportPage } from './pages/ExportPage';
+import { useAuth } from './hooks/useAuth';
 import { useMenuStorage } from './hooks/useMenuStorage';
-import type { MenuItem } from './entities/menu/types';
+import type { SavedMenu } from './hooks/useMenuStorage';
 import './App.css';
 
 function App() {
-  const isAuthenticated = localStorage.getItem('authToken') !== null;
-  const { menus, saveMenu, updateMenu, deleteMenu } = useMenuStorage();
+  const { isAuthenticated } = useAuth();
+  const { menuList, addMenu, updateMenu, deleteMenu } = useMenuStorage();
 
-  const handleSaveMenu = (id: string, name: string, items: MenuItem[]) => {
+  const handleSaveMenu = (name: string, items: SavedMenu['items']) => {
+    return addMenu(name, items);
+  };
+
+  const handleUpdateMenu = (id: string, name: string, items: SavedMenu['items']) => {
     updateMenu(id, { name, items });
   };
 
-  const handleImportMenu = (name: string, items: MenuItem[]) => {
-    saveMenu({ name, items });
+  const handleImportMenu = (name: string, items: SavedMenu['items']) => {
+    return addMenu(name, items);
   };
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
 
   return (
     <Router>
       <div className="App">
         <Routes>
-          <Route path="/login" element={
-            isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />
-          } />
-          <Route path="/" element={
-            isAuthenticated ? 
+          <Route path="/" element={<Navigate to="/menus" replace />} />
+          <Route 
+            path="/menus" 
+            element={
               <MenuListPage 
-                menuList={menus} 
+                menuList={menuList} 
                 onSelectMenu={() => {}} 
-                onDeleteMenu={deleteMenu} 
-              /> : 
-              <Navigate to="/login" replace />
-          } />
-          <Route path="/edit/:id" element={
-            isAuthenticated ? 
+                onDeleteMenu={deleteMenu}
+              />
+            } 
+          />
+          <Route 
+            path="/create" 
+            element={
               <MenuEditPage 
-                menus={menus} 
-                onSaveMenu={handleSaveMenu} 
-              /> : 
-              <Navigate to="/login" replace />
-          } />
-          <Route path="/import" element={
-            isAuthenticated ? 
-              <MenuImportPage onImportMenu={handleImportMenu} /> : 
-              <Navigate to="/login" replace />
-          } />
-          <Route path="/export/:id" element={
-            isAuthenticated ? <ExportPage /> : <Navigate to="/login" replace />
-          } />
-          <Route path="/create" element={
-            isAuthenticated ? 
+                onSaveMenu={handleSaveMenu}
+              />
+            } 
+          />
+          <Route 
+            path="/edit/:id" 
+            element={
               <MenuEditPage 
-                menus={menus} 
-                onSaveMenu={handleSaveMenu} 
-              /> : 
-              <Navigate to="/login" replace />
-          } />
+                onSaveMenu={handleUpdateMenu}
+                menuList={menuList}
+              />
+            } 
+          />
+          <Route 
+            path="/export/:id" 
+            element={
+              <ExportPage 
+                menuList={menuList}
+              />
+            } 
+          />
+          <Route 
+            path="/import" 
+            element={
+              <MenuImportPage 
+                onImportMenu={handleImportMenu}
+              />
+            } 
+          />
         </Routes>
       </div>
     </Router>
