@@ -4,6 +4,7 @@ import { MenuPreview } from "../../widgets/menu-preview/MenuPreview";
 import type { MenuItem } from "../../entities/menu";
 import { GoogleSheetsImport } from "../google-sheets-import/GoogleSheetsImport";
 import { ToastContainerContext } from "../../shared/ui/ToastContainer";
+import { Loader } from "../../shared/ui/Loader";
 import styles from "./MenuConstructor.module.css";
 import ReactDOMServer from "react-dom/server";
 
@@ -152,6 +153,7 @@ export const MenuConstructor: React.FC = () => {
   const [newMenuName, setNewMenuName] = useState("");
   const [editingMenuId, setEditingMenuId] = useState<string | null>(null);
   const [editingMenuName, setEditingMenuName] = useState<string>("");
+  const [loading, setLoading] = useState(false);
   const toastCtx = React.useContext(ToastContainerContext);
   const didInit = useRef(false);
 
@@ -363,13 +365,18 @@ export const MenuConstructor: React.FC = () => {
 
   // Импортировать как новое меню
   const handleImportMenu = (items: MenuItem[], name?: string) => {
-    const menuName = name || "Импортированное меню";
-    const id = Date.now().toString();
-    const newMenu: SavedMenu = { id, name: menuName, items };
-    setMenuList((prev) => [newMenu, ...prev]);
-    setCurrentMenuId(id);
-    setNav("list");
-    toastCtx?.notify(`Меню "${menuName}" импортировано и выбрано`, "success");
+    setLoading(true);
+    try {
+      const menuName = name || "Импортированное меню";
+      const id = Date.now().toString();
+      const newMenu: SavedMenu = { id, name: menuName, items };
+      setMenuList((prev) => [newMenu, ...prev]);
+      setCurrentMenuId(id);
+      setNav("list");
+      toastCtx?.notify(`Меню "${menuName}" импортировано и выбрано`, "success");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleGeneratePHP = () => {
@@ -523,6 +530,7 @@ export const MenuConstructor: React.FC = () => {
           <div className={styles.importContainer}>
             <div className={styles.import}>
               <h1 className={styles.title}>Импорт меню</h1>
+              {loading && <Loader text="Обработка импорта..." size="medium" />}
               <GoogleSheetsImport onImport={handleImportMenu} />
             </div>
           </div>

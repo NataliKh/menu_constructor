@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import type { MenuItem } from "../../entities/menu";
 import styles from "./GoogleSheetsImport.module.css";
+import { Loader } from "../../shared/ui/Loader";
 // SVG превью
 const menuPreviewSvg = "/menu-preview.svg";
 const csvPreviewSvg = "/csv-preview.svg";
@@ -567,8 +568,9 @@ export const GoogleSheetsImport: React.FC<GoogleSheetsImportProps> = ({
               className={styles.importCardBtn}
               disabled={loading}
             >
-              {loading ? "Загрузка..." : "Загрузить"}
+              {loading ? "Обработка..." : "Загрузить"}
             </button>
+            {loading && <Loader text="Загрузка из Google Sheets..." size="small" />}
           </div>
         </div>
       </div>

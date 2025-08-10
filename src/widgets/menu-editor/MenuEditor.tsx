@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import type { MenuItem } from "../../entities/menu";
 import { v4 as uuidv4 } from "uuid";
+import { Loader } from "../../shared/ui/Loader";
 import styles from "./MenuEditor.module.css";
 
 import { MenuTree } from "./MenuTree";
@@ -28,6 +29,7 @@ export const MenuEditor: React.FC<MenuEditorProps> = ({ value, onChange }) => {
   const [onlyWithIcon, setOnlyWithIcon] = useState(false);
   const [onlyWithoutIcon, setOnlyWithoutIcon] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   // Сброс раскрытия веток при смене меню
   // useEffect(() => {
@@ -321,6 +323,7 @@ export const MenuEditor: React.FC<MenuEditorProps> = ({ value, onChange }) => {
 
   return (
     <div className={styles.editorRow}>
+      {loading && <Loader text="Обработка..." size="medium" />}
       <div className={styles.tree}>
         <div
           style={{
