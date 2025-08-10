@@ -1,90 +1,74 @@
-/* Material Design palette */
-:root {
-  --md-primary: #1976d2;
-  --md-primary-light: #e3f2fd;
-  --md-accent: #222831;
-  --md-bg: #f5f6fa;
-  --md-surface: #fff;
-  --md-error: #e53935;
-  --md-error-text: #fff;
-  --md-warning: #fff9c4;
-  --md-radius: 12px;
-  --md-shadow: 0 4px 24px #0002, 0 1.5px 4px #0001;
-}
-
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  background: var(--md-bg);
-  color: var(--md-accent);
-  width: 100vw;
-}
-
-#root {
+.App {
   min-height: 100vh;
-  padding: 0;
-  box-sizing: border-box;
+  background-color: #f5f5f5;
 }
 
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
-  transition: background 0.2s, box-shadow 0.2s, border 0.2s, color 0.2s;
-  outline: none;
+.app-header {
+  background-color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  padding: 1rem 0;
 }
 
-button {
-  cursor: pointer;
-  border-radius: var(--md-radius);
+.app-nav {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.nav-link {
+  color: #333;
+  text-decoration: none;
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.nav-link:hover {
+  background-color: #f0f0f0;
+}
+
+.logout-button {
+  margin-left: auto;
+  padding: 0.5rem 1rem;
+  background-color: #dc3545;
+  color: white;
   border: none;
-  background: var(--md-primary);
-  color: #fff;
-  font-weight: 600;
-  font-size: 16px;
-  box-shadow: 0 2px 8px #1976d233;
-  padding: 0 24px;
-  height: 44px;
-  transition: background 0.2s;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s;
 }
 
-button:hover {
-  background: var(--md-primary-light);
-  color: var(--md-primary);
+.logout-button:hover {
+  background-color: #c82333;
 }
 
-input,
-textarea,
-select {
-  border-radius: var(--md-radius);
-  border: 1.5px solid #e0e0e0;
-  background: #fafbfc;
-  padding: 0 16px;
-  font-size: 16px;
-  box-sizing: border-box;
+.app-main {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 0 1rem;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
-  border: 1.5px solid var(--md-primary);
+.app-main-full {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 1rem;
 }
 
-ul {
-  padding-left: 20px;
-}
-
-img {
-  border-radius: 8px;
-}
-
-/* Remove old demo styles */
-.card,
-.read-the-docs,
-.logo {
-  display: none !important;
+@media (max-width: 768px) {
+  .app-nav {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .logout-button {
+    margin-left: 0;
+    width: 100%;
+  }
 }

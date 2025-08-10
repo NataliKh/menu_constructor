@@ -1,22 +1,19 @@
 import React, { useState } from 'react';
 import { LoginForm } from '../features/auth';
 import { testApi } from '../utils/testApi';
+import { useAuth } from '../features/auth';
 import styles from './LoginPage.module.css';
 
 export const LoginPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
+  const { login } = useAuth();
 
   const handleLogin = async (email: string, password: string) => {
     setError(null);
 
     try {
       const data = await testApi.mockServer.login(email, password);
-      
-      // Сохранение токена
-      localStorage.setItem('authToken', data.token);
-      
-      // Перенаправление на главную
-      window.location.href = '/';
+      login(data.token);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка авторизации');
     }

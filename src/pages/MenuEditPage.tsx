@@ -6,13 +6,13 @@ import type { MenuItem } from '../entities/menu/types';
 import styles from './MenuEditPage.module.css';
 
 interface MenuEditPageProps {
-  menus: Array<{ id: string; name: string; items: MenuItem[] }>;
   onSaveMenu: (id: string, name: string, items: MenuItem[]) => void;
+  menuList?: Array<{ id: string; name: string; items: MenuItem[] }>;
 }
 
 export const MenuEditPage: React.FC<MenuEditPageProps> = ({
-  menus,
   onSaveMenu,
+  menuList = [],
 }) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -21,13 +21,13 @@ export const MenuEditPage: React.FC<MenuEditPageProps> = ({
 
   useEffect(() => {
     if (id) {
-      const menu = menus.find(m => m.id === id);
+      const menu = menuList.find(m => m.id === id);
       if (menu) {
         setMenuName(menu.name);
         setMenuItems(menu.items);
       }
     }
-  }, [id, menus]);
+  }, [id, menuList]);
 
   const handleSave = () => {
     if (id) {

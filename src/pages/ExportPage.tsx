@@ -2,16 +2,18 @@ import React from 'react';
 import { useParams } from 'react-router-dom';
 import { ServerExportForm } from '../features/server-export';
 import { useApi } from '../hooks/useApi';
-import { useMenuStorage } from '../hooks/useMenuStorage';
 import type { MenuItem } from '../entities/menu/types';
 import styles from './ExportPage.module.css';
 
-export const ExportPage: React.FC = () => {
+interface ExportPageProps {
+  menuList?: Array<{ id: string; name: string; items: MenuItem[] }>;
+}
+
+export const ExportPage: React.FC<ExportPageProps> = ({ menuList = [] }) => {
   const { id } = useParams<{ id: string }>();
-  const { menus } = useMenuStorage();
   const { error, execute } = useApi<void>();
 
-  const menu = menus.find((m) => m.id === id);
+  const menu = menuList.find((m) => m.id === id);
 
   const handleExport = async (data: {
     name: string;
