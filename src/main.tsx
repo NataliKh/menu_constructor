@@ -5,13 +5,17 @@ import "./index.css";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { AuthProvider } from "./features/auth";
+import { Provider } from "react-redux";
+import { store } from "./store";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <AuthProvider>
-      <DndProvider backend={HTML5Backend}>
-        <App />
-      </DndProvider>
-    </AuthProvider>
+    <Provider store={store}>
+      <AuthProvider>
+        <DndProvider backend={HTML5Backend}>
+          <App />
+        </DndProvider>
+      </AuthProvider>
+    </Provider>
   </React.StrictMode>
 );

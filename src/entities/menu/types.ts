@@ -12,6 +12,7 @@ export interface MenuItem {
 
 export interface MenuTree {
   id: string; // уникальный идентификатор меню
+  name: string; // название меню
   className?: string; // css-класс для всего меню
   levelClassNames?: string[]; // классы для разных уровней вложенности
   items: MenuItem[];

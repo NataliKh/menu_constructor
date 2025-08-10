@@ -1,20 +1,27 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../shared/ui';
-import type { MenuItem } from '../entities/menu/types';
+import { useAppSelector, useAppDispatch } from '../store/hooks';
+import { selectAllMenus, deleteMenu, setCurrentMenu } from '../store/slices/menuSlice';
+import type { MenuTree } from '../entities/menu/types';
 import styles from './MenuListPage.module.css';
 
-interface MenuListPageProps {
-  menuList: Array<{ id: string; name: string; items: MenuItem[] }>;
-  onSelectMenu: (id: string) => void;
-  onDeleteMenu: (id: string) => void;
-}
+export const MenuListPage: React.FC = () => {
+  const menuList = useAppSelector(selectAllMenus);
+  const dispatch = useAppDispatch();
 
-export const MenuListPage: React.FC<MenuListPageProps> = ({
-  menuList,
-  onSelectMenu,
-  onDeleteMenu,
-}) => {
+  const handleSelectMenu = (id: string) => {
+    const menu = menuList.find((menu: MenuTree) => menu.id === id);
+    if (menu) {
+      dispatch(setCurrentMenu(menu));
+    }
+  };
+
+  const handleDeleteMenu = (id: string) => {
+    if (window.confirm('Вы уверены, что хотите удалить это меню?')) {
+      dispatch(deleteMenu(id));
+    }
+  };
   return (
     <div className={styles.container}>
       <h1 className={styles.title}>Мои меню</h1>
@@ -38,21 +45,21 @@ export const MenuListPage: React.FC<MenuListPageProps> = ({
           </div>
         ) : (
           <div className={styles.menuGrid}>
-            {menuList.map((menu) => (
+            {menuList.map((menu: MenuTree) => (
               <div key={menu.id} className={styles.menuCard}>
                 <h3>{menu.name}</h3>
                 <p>{menu.items.length} пунктов</p>
                 <div className={styles.menuActions}>
                   <Link
                     to={`/edit/${menu.id}`}
-                    onClick={() => onSelectMenu(menu.id)}
+                    onClick={() => handleSelectMenu(menu.id)}
                   >
                     <Button variant="secondary" size="small">Редактировать</Button>
                   </Link>
                   <Button
                     variant="danger"
                     size="small"
-                    onClick={() => onDeleteMenu(menu.id)}
+                    onClick={() => handleDeleteMenu(menu.id)}
                   >
                     Удалить
                   </Button>

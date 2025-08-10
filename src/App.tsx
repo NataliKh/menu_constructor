@@ -6,25 +6,42 @@ import { MenuImportPage } from './pages/MenuImportPage';
 import { LoginPage } from './pages/LoginPage';
 import { ExportPage } from './pages/ExportPage';
 import { PrivateRoute } from './shared/ui';
-import { useAuth } from './features/auth';
-import { useMenuStorage } from './hooks/useMenuStorage';
+import { useAppSelector, useAppDispatch } from './store/hooks';
+import { logout, selectIsAuthenticated } from './store/slices/userSlice';
+import { addMenu, updateMenu } from './store/slices/menuSlice';
 import type { MenuItem } from './entities/menu/types';
+import { v4 as uuidv4 } from 'uuid';
 import './App.css';
 
 function App() {
-  const { isAuthenticated, logout } = useAuth();
-  const { menuList, addMenu, updateMenu, deleteMenu } = useMenuStorage();
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const dispatch = useAppDispatch();
 
   const handleSaveMenu = (name: string, items: MenuItem[]) => {
-    return addMenu(name, items);
+    const newMenu = {
+      id: uuidv4(),
+      name,
+      items
+    };
+    dispatch(addMenu(newMenu));
   };
 
   const handleUpdateMenu = (id: string, name: string, items: MenuItem[]) => {
-    updateMenu(id, { name, items });
+    const updatedMenu = {
+      id,
+      name,
+      items
+    };
+    dispatch(updateMenu(updatedMenu));
   };
 
   const handleImportMenu = (name: string, items: MenuItem[]) => {
-    return addMenu(name, items);
+    const newMenu = {
+      id: uuidv4(),
+      name,
+      items
+    };
+    dispatch(addMenu(newMenu));
   };
 
   return (
@@ -36,7 +53,7 @@ function App() {
               <Link to="/menus" className="nav-link">Мои меню</Link>
               <Link to="/create" className="nav-link">Создать меню</Link>
               <Link to="/import" className="nav-link">Импорт</Link>
-              <button onClick={logout} className="logout-button">
+              <button onClick={() => dispatch(logout())} className="logout-button">
                 Выйти
               </button>
             </nav>
@@ -48,22 +65,18 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             
             <Route path="/" element={
-              isAuthenticated ? 
-                <Navigate to="/menus" replace /> : 
+              isAuthenticated ?
+                <Navigate to="/menus" replace /> :
                 <Navigate to="/login" replace />
             } />
             
-            <Route 
-              path="/menus" 
+            <Route
+              path="/menus"
               element={
                 <PrivateRoute>
-                  <MenuListPage 
-                    menuList={menuList} 
-                    onSelectMenu={() => {}} 
-                    onDeleteMenu={deleteMenu}
-                  />
+                  <MenuListPage />
                 </PrivateRoute>
-              } 
+              }
             />
             
             <Route
@@ -77,38 +90,35 @@ function App() {
               }
             />
             
-            <Route 
-              path="/edit/:id" 
+            <Route
+              path="/edit/:id"
               element={
                 <PrivateRoute>
-                  <MenuEditPage 
+                  <MenuEditPage
                     onSaveMenu={handleUpdateMenu}
-                    menuList={menuList}
                   />
                 </PrivateRoute>
-              } 
+              }
             />
             
-            <Route 
-              path="/export/:id" 
+            <Route
+              path="/export/:id"
               element={
                 <PrivateRoute>
-                  <ExportPage 
-                    menuList={menuList}
-                  />
+                  <ExportPage />
                 </PrivateRoute>
-              } 
+              }
             />
             
-            <Route 
-              path="/import" 
+            <Route
+              path="/import"
               element={
                 <PrivateRoute>
-                  <MenuImportPage 
+                  <MenuImportPage
                     onImportMenu={handleImportMenu}
                   />
                 </PrivateRoute>
-              } 
+              }
             />
           </Routes>
         </main>

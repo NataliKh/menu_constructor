@@ -1,17 +1,18 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../features/auth';
+import { useAppSelector } from '../../store/hooks';
+import { selectIsAuthenticated } from '../../store/slices/userSlice';
 
 interface PrivateRouteProps {
   children: React.ReactNode;
   redirectTo?: string;
 }
 
-export const PrivateRoute: React.FC<PrivateRouteProps> = ({ 
-  children, 
-  redirectTo = '/login' 
+export const PrivateRoute: React.FC<PrivateRouteProps> = ({
+  children,
+  redirectTo = '/login'
 }) => {
-  const { isAuthenticated } = useAuth();
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const location = useLocation();
 
   if (!isAuthenticated) {
