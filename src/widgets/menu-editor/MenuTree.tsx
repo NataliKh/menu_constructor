@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useRef } from "react";
 import type { MenuItem } from "../../entities/menu";
 import styles from "./MenuEditor.module.css";

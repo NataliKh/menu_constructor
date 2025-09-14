@@ -1,5 +1,6 @@
 import React from "react";
-import { Button, Select, TextArea } from "../../shared/ui/base";
+import { Button, Select, TextArea, Section, SectionTitle } from "../../shared/ui/base";
+import styles from "./Templates.module.css";
 import { useTemplatesServer } from "../../features/templates/useTemplatesServer";
 
 const TemplatesPage: React.FC = () => {
@@ -20,7 +21,7 @@ const TemplatesPage: React.FC = () => {
         setTemplates(remote);
         setSelected(remote[0].name);
       } else {
-        setTemplates([{ name: "default", value: value }]);
+        setTemplates([{ name: "default", value }]);
         setSelected("default");
       }
     })();
@@ -80,9 +81,9 @@ const TemplatesPage: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: 16 }}>
-      <h1>Шаблоны экспорта (PHP)</h1>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+    <Section>
+      <SectionTitle level={1}>Шаблоны экспорта (PHP)</SectionTitle>
+      <div className={styles._controls}>
         <Select value={selected} onChange={(e) => setSelected(e.target.value)}>
           {templates.map((t) => (
             <option key={t.name} value={t.name}>
@@ -95,12 +96,13 @@ const TemplatesPage: React.FC = () => {
         <Button onClick={handleDelete} disabled={selected === "default"} variant="danger">Удалить</Button>
       </div>
       <TextArea value={value} onChange={(e) => setValue(e.target.value)} rows={10} />
-      <form onSubmit={handleUploadAllToServer} style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
+      <form onSubmit={handleUploadAllToServer} className={styles._formRow}>
         <Button type="submit">Отправить все шаблоны на сервер</Button>
         <Button type="button" onClick={handleFetchFromServer} variant="secondary">Загрузить с сервера</Button>
       </form>
-    </div>
+    </Section>
   );
 };
 
 export default TemplatesPage;
+

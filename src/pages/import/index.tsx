@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { GoogleSheetsImport } from "../../features/google-sheets-import/GoogleSheetsImport";
 import { api } from "../../shared/api/client";
 import { useAsyncAction } from "../../shared/hooks/useAsyncAction";
+import { Section, SectionTitle } from "../../shared/ui/base";
 import type { MenuItem } from "../../entities/menu";
 
 const ImportPage: React.FC = () => {
@@ -17,12 +18,11 @@ const ImportPage: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: 16 }}>
-      <h1>Импорт меню</h1>
+    <Section>
+      <SectionTitle level={1}>Импорт меню</SectionTitle>
       <GoogleSheetsImport onImport={handleImport} />
-    </div>
+    </Section>
   );
 };
 
 export default ImportPage;
-

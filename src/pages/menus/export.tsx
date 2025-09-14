@@ -2,8 +2,9 @@ import React from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../../shared/api/client";
 import type { MenuItem } from "../../entities/menu";
-import { useTemplatesStore } from "../../shared/store/templates";
-import { Button, Select, TextArea } from "../../shared/ui/base";
+import { useTemplatesServer } from "../../features/templates/useTemplatesServer";
+import { Button, Select, TextArea, Section, SectionTitle } from "../../shared/ui/base";
+import styles from "./Export.module.css";
 
 function removeEmptyChildren(items: any[]): any[] {
   return items.map((item: any) => {
@@ -28,34 +29,12 @@ function exportJSON(menu: MenuItem[], name: string) {
   URL.revokeObjectURL(url);
 }
 
-function renderMenuWithTemplate(items: any[], template: string): string {
-  return items
-    .map((item) => {
-      let out = template;
-      Object.keys(item).forEach((key) => {
-        if (key !== "children") {
-          out = out.replaceAll(`{{${key}}}`, (item as any)[key] ?? "");
-        }
-      });
-      out = out.replace(/{{#if children}}([\s\S]*?){{\/if}}/g, (_, block) =>
-        item.children && item.children.length > 0 ? block : ""
-      );
-      if (out.includes("{{children}}")) {
-        out = out.replaceAll(
-          "{{children}}",
-          item.children && item.children.length > 0
-            ? renderMenuWithTemplate(item.children, template)
-            : ""
-        );
-      }
-      return out;
-    })
-    .join("\n");
-}
-
 const MenuExportPage: React.FC = () => {
   const { id } = useParams();
   const [menu, setMenu] = React.useState<{ id: string; name: string; items: MenuItem[] } | null>(null);
+  const { fetchAll } = useTemplatesServer();
+  const [templates, setTemplates] = React.useState<{ name: string; value: string }[]>([]);
+  const [selected, setSelected] = React.useState<string>("default");
   React.useEffect(() => {
     let alive = true;
     async function load() {
@@ -67,16 +46,21 @@ const MenuExportPage: React.FC = () => {
     load();
     return () => { alive = false; };
   }, [id]);
-  const templates = useTemplatesStore((s) => s.templates);
-  const selected = useTemplatesStore((s) => s.selected);
-  const setSelected = useTemplatesStore((s) => s.setSelected);
-  const getSelectedValue = useTemplatesStore((s) => s.getSelectedValue);
+  React.useEffect(() => {
+    (async () => {
+      const remote = await fetchAll();
+      if (Array.isArray(remote) && remote.length) {
+        setTemplates(remote);
+        setSelected(remote[0].name);
+      }
+    })();
+  }, [fetchAll]);
   const [phpPreview, setPhpPreview] = React.useState("");
 
   if (!menu) return null;
 
   const handleGeneratePHP = () => {
-    const tpl = getSelectedValue();
+    const tpl = templates.find(t => t.name === selected)?.value ?? "";
     const functionBody = `function renderMenu($items) {\n    $out = '';\n    foreach ($items as $item) {\n        $out .= <<<HTML\n" . renderMenuItem($item) . "\nHTML;\n    }\n    return $out;\n}\n\nfunction renderMenuItem($item) {\n    $out = '';\n    // --- Пользовательский шаблон ---\n    $out .= <<<HTML\n${tpl}\nHTML;\n    return $out;\n}`;
     const example = `// пример использования:\necho '<ul>' . renderMenu($menuArray) . '</ul>';`;
     setPhpPreview(
@@ -95,15 +79,16 @@ const MenuExportPage: React.FC = () => {
   };
 
   return (
-    <div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12 }}>
+    <Section>
+      <SectionTitle level={1}>Экспорт меню</SectionTitle>
+      <div className={styles._row}>
         <Button onClick={() => exportJSON(menu.items, menu.name)}>Скачать JSON</Button>
         <Button onClick={handleGeneratePHP}>Сгенерировать PHP</Button>
       </div>
 
-      <div style={{ margin: "16px 0" }}>
-        <div style={{ fontWeight: 600, marginBottom: 4 }}>Шаблон PHP:</div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+      <div>
+        <div className={styles._label}>Шаблон PHP:</div>
+        <div className={styles._selectRow}>
           <Select value={selected} onChange={(e) => setSelected(e.target.value)}>
             {templates.map((t) => (
               <option key={t.name} value={t.name}>
@@ -116,14 +101,14 @@ const MenuExportPage: React.FC = () => {
 
       {phpPreview && (
         <div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div className={styles._row} style={{ justifyContent: "space-between" }}>
             <span>PHP предпросмотр:</span>
             <Button onClick={handleDownloadPHP}>Скачать PHP</Button>
           </div>
           <TextArea readOnly rows={10} value={phpPreview} />
         </div>
       )}
-    </div>
+    </Section>
   );
 };
 

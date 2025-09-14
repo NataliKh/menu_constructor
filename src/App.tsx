@@ -16,6 +16,7 @@ import { AuthProvider, useAuth } from "./shared/auth/AuthProvider";
 import RequireAuth from "./shared/auth/RequireAuth";
 import LoginPage from "./pages/login";
 import ForbiddenPage from "./pages/forbidden";
+import navStyles from "./AppNav.module.css";
 
 const App: React.FC = () => {
   return (
@@ -53,19 +54,19 @@ const App: React.FC = () => {
 const TopNav: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuth();
   return (
-    <div style={{ padding: 12, borderBottom: "1px solid var(--md-primary-light)", marginBottom: 12, display: "flex", gap: 12, alignItems: "center" }}>
-      <Link to="/menus" style={{ textDecoration: "none" }}>Меню</Link>
-      <Link to="/import" style={{ textDecoration: "none" }}>Импорт</Link>
-      <Link to="/templates" style={{ textDecoration: "none" }}>Шаблоны</Link>
-      <Link to="/about" style={{ textDecoration: "none" }}>О проекте</Link>
-      <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
+    <div className={navStyles._nav}>
+      <Link to="/menus" className={navStyles._link}>Меню</Link>
+      <Link to="/import" className={navStyles._link}>Импорт</Link>
+      <Link to="/templates" className={navStyles._link}>Шаблоны</Link>
+      <Link to="/about" className={navStyles._link}>О проекте</Link>
+      <div className={navStyles._spacer}>
         {isAuthenticated ? (
           <>
             <span style={{ fontSize: 13, color: "#666" }}>{user?.username} ({user?.role})</span>
-            <button onClick={logout} style={{ height: 28, padding: "0 10px" }}>Выйти</button>
+            <button onClick={logout} className={navStyles._logoutBtn}>Выйти</button>
           </>
         ) : (
-          <Link to="/login" style={{ textDecoration: "none" }}>Войти</Link>
+          <Link to="/login" className={navStyles._link}>Войти</Link>
         )}
       </div>
     </div>

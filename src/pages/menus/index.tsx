@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button, Input } from "../../shared/ui/base";
+import { Button, Input, Section, SectionTitle, Toolbar } from "../../shared/ui/base";
+import styles from "./Menus.module.css";
 import { api } from "../../shared/api/client";
 import { useLoading } from "../../shared/loading/LoadingProvider";
 import { ToastContainerContext } from "../../shared/ui/ToastContainer";
@@ -31,67 +32,37 @@ const MenusListPage: React.FC = () => {
         const created = await api.post<{ id: string; name: string }>(`/api/menus`, { name: menuName });
         setName("");
         navigate(`/menus/${created.id}/edit`);
-      } catch (err) {
-        toast?.notify("Не удалось создать меню на сервере", "error");
+      } catch {
+        toast?.notify("Не удалось создать меню", "error", 3500);
       }
     });
   };
 
   return (
-    <div style={{ padding: 16 }}>
-      <h1>Меню</h1>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+    <Section>
+      <SectionTitle level={1}>Меню</SectionTitle>
+      <Toolbar>
         <form onSubmit={handleCreateOnServer} style={{ display: "flex", gap: 8 }}>
-          <Input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Название нового меню"
-            style={{ minWidth: 260 }}
-            name="name"
-          />
+          <Input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Название нового меню" style={{ minWidth: 260 }} name="name" />
           <Button type="submit">Создать на сервере</Button>
         </form>
-      </div>
-      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-        <Button
-          variant="secondary"
-          onClick={async () => {
-            await load();
-            toast?.notify("Список меню загружен с сервера", "success");
-          }}
-        >
-          Загрузить меню с сервера
-        </Button>
-      </div>
-      <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+      </Toolbar>
+      <Toolbar className={styles._mt12}>
+        <Button variant="secondary" onClick={async () => { await load(); toast?.notify("Список меню загружен", "success", 2000); }}>Загрузить меню с сервера</Button>
+      </Toolbar>
+      <ul className={styles._list}>
         {menus.map((m) => (
-          <li key={m.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0" }}>
-            <Link to={`/menus/${m.id}/edit`} style={{ textDecoration: "none" }}>
-              {m.name}
-            </Link>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={async () => {
-                try {
-                  await deleteOne(m.id);
-                  await load();
-                } finally {}
-              }}
-              title="Удалить"
-            >
-              ×
-            </Button>
+          <li key={m.id} className={styles._item}>
+            <Link to={`/menus/${m.id}/edit`} className={styles._link}>{m.name}</Link>
+            <Button variant="danger" size="sm" onClick={async () => { try { await deleteOne(m.id); await load(); } finally {} }} title="Удалить">×</Button>
           </li>
         ))}
       </ul>
-      <div style={{ marginTop: 16 }}>
+      <div className={styles._mt16}>
         Импортировать: <Link to="/import">JSON/CSV/Google Sheets</Link>
       </div>
-    </div>
+    </Section>
   );
 };
 
 export default MenusListPage;
-
