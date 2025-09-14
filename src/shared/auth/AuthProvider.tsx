@@ -44,8 +44,13 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
     });
-    if (!res.ok) throw new Error("Login failed");
-    const data = await res.json();
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!res.ok) {
+      const details = data?.fieldErrors || undefined;
+      const msg = data?.message || "Login failed";
+      throw { message: msg, fieldErrors: details } as any;
+    }
     setAuthToken(data.token);
     setUser(data.user);
   }
@@ -56,8 +61,13 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
     });
-    if (!res.ok) throw new Error("Register failed");
-    const data = await res.json();
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!res.ok) {
+      const details = data?.fieldErrors || undefined;
+      const msg = data?.message || "Register failed";
+      throw { message: msg, fieldErrors: details } as any;
+    }
     setAuthToken(data.token);
     setUser(data.user);
   }
