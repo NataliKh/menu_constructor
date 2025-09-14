@@ -1,15 +1,10 @@
 import React from "react";
-import { useTemplatesStore } from "../../shared/store/templates";
 import { Button, Select, TextArea } from "../../shared/ui/base";
 import { useTemplatesServer } from "../../features/templates/useTemplatesServer";
 
 const TemplatesPage: React.FC = () => {
-  const templates = useTemplatesStore((s) => s.templates);
-  const selected = useTemplatesStore((s) => s.selected);
-  const setSelected = useTemplatesStore((s) => s.setSelected);
-  const upsertTemplate = useTemplatesStore((s) => s.upsertTemplate);
-  const renameTemplate = useTemplatesStore((s) => s.renameTemplate);
-  const deleteTemplate = useTemplatesStore((s) => s.deleteTemplate);
+  const [templates, setTemplates] = React.useState<{ name: string; value: string }[]>([]);
+  const [selected, setSelected] = React.useState<string>("default");
   const [value, setValue] = React.useState("");
   const { uploadAll, fetchAll, deleteOne } = useTemplatesServer();
 
@@ -18,6 +13,19 @@ const TemplatesPage: React.FC = () => {
     setValue(found?.value ?? "");
   }, [templates, selected]);
 
+  React.useEffect(() => {
+    (async () => {
+      const remote = await fetchAll();
+      if (Array.isArray(remote) && remote.length) {
+        setTemplates(remote);
+        setSelected(remote[0].name);
+      } else {
+        setTemplates([{ name: "default", value: value }]);
+        setSelected("default");
+      }
+    })();
+  }, [fetchAll]);
+
   const handleSave = () => {
     const name = prompt("Название шаблона:", selected === "default" ? "custom" : selected);
     if (!name) return;
@@ -25,7 +33,14 @@ const TemplatesPage: React.FC = () => {
       alert("Шаблон с таким именем уже существует");
       return;
     }
-    upsertTemplate(name, value);
+    setTemplates((prev) => {
+      const idx = prev.findIndex((t) => t.name === name);
+      if (idx === -1) return [...prev, { name, value }];
+      const copy = [...prev];
+      copy[idx] = { name, value };
+      return copy;
+    });
+    setSelected(name);
   };
 
   const handleRename = () => {
@@ -36,7 +51,8 @@ const TemplatesPage: React.FC = () => {
       alert("Шаблон с таким именем уже существует");
       return;
     }
-    renameTemplate(selected, name);
+    setTemplates((prev) => prev.map((t) => (t.name === selected ? { ...t, name } : t)));
+    setSelected(name);
   };
 
   const handleDelete = async () => {
@@ -45,7 +61,8 @@ const TemplatesPage: React.FC = () => {
     try {
       await deleteOne(selected);
     } finally {
-      deleteTemplate(selected);
+      setTemplates((prev) => prev.filter((t) => t.name !== selected));
+      setSelected("default");
     }
   };
 
@@ -57,7 +74,8 @@ const TemplatesPage: React.FC = () => {
   const handleFetchFromServer = async () => {
     const remote = await fetchAll();
     if (Array.isArray(remote) && remote.length) {
-      remote.forEach((t) => upsertTemplate(t.name, t.value));
+      setTemplates(remote);
+      setSelected(remote[0].name);
     }
   };
 

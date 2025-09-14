@@ -33,16 +33,16 @@ router.get('/menus/:id', asyncHandler(async (req, res) => {
 }));
 
 router.post('/menus', requireAuth, asyncHandler(async (req, res) => {
-  const { name } = req.body || {};
+  const { name, items } = req.body || {};
   if (!name || typeof name !== 'string') return res.status(400).json({ message: 'name is required' });
   const id = Date.now().toString() + '-' + randomUUID();
   if (isMongoEnabled()) {
-    await MenuModel.create({ _id: id, name, items: [] });
+    await MenuModel.create({ _id: id, name, items: Array.isArray(items) ? items : [] });
     return res.status(201).json({ id, name });
   }
   await ensureDataFiles();
   const list = await readJSON(menusFile);
-  list.unshift({ id, name, items: [] });
+  list.unshift({ id, name, items: Array.isArray(items) ? items : [] });
   await writeJSON(menusFile, list);
   res.status(201).json({ id, name });
 }));
@@ -79,4 +79,3 @@ router.delete('/menus/:id', requireAuth, asyncHandler(async (req, res) => {
 }));
 
 export default router;
-

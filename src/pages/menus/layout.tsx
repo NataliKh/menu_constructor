@@ -1,27 +1,40 @@
 import React from "react";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
-import { useMenusStore } from "../../shared/store/menus";
+import { api } from "../../shared/api/client";
 
 const activeStyle: React.CSSProperties = { fontWeight: 600, textDecoration: "underline" };
 
 const MenuLayout: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const getById = useMenusStore((s) => s.getById);
-  const menu = id ? getById(id) : undefined;
+  const [menuName, setMenuName] = React.useState<string>("");
+  const [exists, setExists] = React.useState<boolean>(false);
 
   React.useEffect(() => {
-    if (!menu && id) navigate("/menus", { replace: true });
-  }, [menu, id, navigate]);
+    let alive = true;
+    async function load() {
+      try {
+        if (!id) return;
+        const data = await api.get<{ id: string; name: string }>(`/api/menus/${id}`);
+        if (!alive) return;
+        setMenuName(data.name);
+        setExists(true);
+      } catch {
+        navigate('/menus', { replace: true });
+      }
+    }
+    load();
+    return () => { alive = false; };
+  }, [id, navigate]);
 
-  if (!menu) return null;
+  if (!exists) return null;
 
   return (
     <div style={{ padding: 16 }}>
       <div style={{ marginBottom: 8 }}>
         <Link to="/menus">← К списку меню</Link>
       </div>
-      <h2 style={{ marginTop: 0 }}>{menu.name}</h2>
+      <h2 style={{ marginTop: 0 }}>{menuName}</h2>
       <div style={{ display: "flex", gap: 12, borderBottom: "1px solid #eee", paddingBottom: 8, marginBottom: 16 }}>
         <NavLink to="edit" style={({ isActive }) => (isActive ? activeStyle : undefined)}>Редактор</NavLink>
         <NavLink to="export" style={({ isActive }) => (isActive ? activeStyle : undefined)}>Экспорт</NavLink>

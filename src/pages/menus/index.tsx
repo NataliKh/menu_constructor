@@ -1,28 +1,27 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useMenusStore } from "../../shared/store/menus";
 import { Button, Input } from "../../shared/ui/base";
 import { api } from "../../shared/api/client";
 import { useLoading } from "../../shared/loading/LoadingProvider";
 import { ToastContainerContext } from "../../shared/ui/ToastContainer";
 import { useMenusServer } from "../../features/menus/useMenusServer";
 
+interface SavedMenu { id: string; name: string; items: any[] }
+
 const MenusListPage: React.FC = () => {
-  const list = useMenusStore((s) => s.list);
-  const addMenu = useMenusStore((s) => s.addMenu);
-  const deleteMenu = useMenusStore((s) => s.deleteMenu);
+  const [menus, setMenus] = React.useState<SavedMenu[]>([]);
   const [name, setName] = React.useState("");
   const navigate = useNavigate();
   const { withLoading } = useLoading();
   const toast = React.useContext(ToastContainerContext);
   const { fetchAll, deleteOne } = useMenusServer();
-  const setAll = useMenusStore((s) => s.setAll);
 
-  const handleCreate = () => {
-    const m = addMenu(name.trim());
-    setName("");
-    navigate(`/menus/${m.id}/edit`);
-  };
+  const load = React.useCallback(async () => {
+    const data = await fetchAll();
+    if (Array.isArray(data)) setMenus(data);
+  }, [fetchAll]);
+
+  React.useEffect(() => { load(); }, [load]);
 
   const handleCreateOnServer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -30,10 +29,8 @@ const MenusListPage: React.FC = () => {
     await withLoading(async () => {
       try {
         const created = await api.post<{ id: string; name: string }>(`/api/menus`, { name: menuName });
-        // sync local store
-        const m = addMenu(created.name);
-        navigate(`/menus/${m.id}/edit`);
-        toast?.notify("Меню создано на сервере", "success");
+        setName("");
+        navigate(`/menus/${created.id}/edit`);
       } catch (err) {
         toast?.notify("Не удалось создать меню на сервере", "error");
       }
@@ -44,23 +41,12 @@ const MenusListPage: React.FC = () => {
     <div style={{ padding: 16 }}>
       <h1>Меню</h1>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
-        <div style={{ display: "flex", gap: 8 }}>
-          <Input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Название нового меню"
-            onKeyDown={(e) => e.key === "Enter" && handleCreate()}
-            style={{ minWidth: 260 }}
-          />
-          <Button onClick={handleCreate}>Создать локально</Button>
-        </div>
         <form onSubmit={handleCreateOnServer} style={{ display: "flex", gap: 8 }}>
           <Input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Название нового меню (сервер)"
+            placeholder="Название нового меню"
             style={{ minWidth: 260 }}
             name="name"
           />
@@ -71,18 +57,15 @@ const MenusListPage: React.FC = () => {
         <Button
           variant="secondary"
           onClick={async () => {
-            const remote = await fetchAll();
-            if (Array.isArray(remote)) {
-              setAll(remote);
-              toast?.notify("Список меню загружен с сервера", "success");
-            }
+            await load();
+            toast?.notify("Список меню загружен с сервера", "success");
           }}
         >
           Загрузить меню с сервера
         </Button>
       </div>
       <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-        {list.map((m) => (
+        {menus.map((m) => (
           <li key={m.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0" }}>
             <Link to={`/menus/${m.id}/edit`} style={{ textDecoration: "none" }}>
               {m.name}
@@ -93,11 +76,10 @@ const MenusListPage: React.FC = () => {
               onClick={async () => {
                 try {
                   await deleteOne(m.id);
-                } finally {
-                  deleteMenu(m.id);
-                }
+                  await load();
+                } finally {}
               }}
-              title="Удалить (с сервера и локально)"
+              title="Удалить"
             >
               ×
             </Button>
@@ -112,3 +94,4 @@ const MenusListPage: React.FC = () => {
 };
 
 export default MenusListPage;
+

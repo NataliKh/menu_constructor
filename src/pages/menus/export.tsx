@@ -1,6 +1,6 @@
 import React from "react";
 import { useParams } from "react-router-dom";
-import { useMenusStore } from "../../shared/store/menus";
+import { api } from "../../shared/api/client";
 import type { MenuItem } from "../../entities/menu";
 import { useTemplatesStore } from "../../shared/store/templates";
 import { Button, Select, TextArea } from "../../shared/ui/base";
@@ -55,8 +55,18 @@ function renderMenuWithTemplate(items: any[], template: string): string {
 
 const MenuExportPage: React.FC = () => {
   const { id } = useParams();
-  const getById = useMenusStore((s) => s.getById);
-  const menu = id ? getById(id) : undefined;
+  const [menu, setMenu] = React.useState<{ id: string; name: string; items: MenuItem[] } | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    async function load() {
+      if (!id) return;
+      const data = await api.get<{ id: string; name: string; items: MenuItem[] }>(`/api/menus/${id}`);
+      if (!alive) return;
+      setMenu(data);
+    }
+    load();
+    return () => { alive = false; };
+  }, [id]);
   const templates = useTemplatesStore((s) => s.templates);
   const selected = useTemplatesStore((s) => s.selected);
   const setSelected = useTemplatesStore((s) => s.setSelected);
