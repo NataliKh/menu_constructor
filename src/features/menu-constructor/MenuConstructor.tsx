@@ -6,6 +6,7 @@ import { GoogleSheetsImport } from "../google-sheets-import/GoogleSheetsImport";
 import { ToastContainerContext } from "../../shared/ui/ToastContainer";
 import styles from "./MenuConstructor.module.css";
 import ReactDOMServer from "react-dom/server";
+import { useLoading } from "../../shared/loading/LoadingProvider";
 
 const LOCAL_STORAGE_KEY = "menu-constructor-current";
 const MENU_LIST_KEY = "menu-constructor-list";
@@ -153,6 +154,7 @@ export const MenuConstructor: React.FC = () => {
   const [editingMenuId, setEditingMenuId] = useState<string | null>(null);
   const [editingMenuName, setEditingMenuName] = useState<string>("");
   const toastCtx = React.useContext(ToastContainerContext);
+  const { withLoading } = useLoading();
   const didInit = useRef(false);
 
   // --- Шаблон для PHP ---
@@ -184,8 +186,14 @@ export const MenuConstructor: React.FC = () => {
 
   // --- Live preview результата экспорта ---
   const [copied, setCopied] = useState(false);
-  const handleCopyPreview = () => {
-    navigator.clipboard.writeText(phpPreview);
+  const handleCopyPreview = async () => {
+    await withLoading(async () => {
+      try {
+        await navigator.clipboard.writeText(phpPreview);
+      } finally {
+        // no-op
+      }
+    });
     setCopied(true);
     setTimeout(() => setCopied(false), 1200);
   };

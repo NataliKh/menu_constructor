@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import type { MenuItem } from "../../entities/menu";
 import styles from "./GoogleSheetsImport.module.css";
+import { useLoading } from "../../shared/loading/LoadingProvider";
 // SVG превью
 const menuPreviewSvg = "/menu-preview.svg";
 const csvPreviewSvg = "/csv-preview.svg";
@@ -421,6 +422,23 @@ export const GoogleSheetsImport: React.FC<GoogleSheetsImportProps> = ({
     }
   };
 
+  // Глобальный лоадер
+  const { withLoading, isLoading } = useLoading();
+
+  const handleFetchGoogleSheetWithLoader = async () => {
+    await withLoading(async () => {
+      await handleFetchGoogleSheet();
+    });
+  };
+
+  const handleImportJsonFileWithLoader = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    await withLoading(async () => {
+      await handleImportJsonFile(e);
+    });
+  };
+
   const handleFetchGoogleSheet = async () => {
     setLoading(true);
     setError(null);
@@ -507,6 +525,7 @@ export const GoogleSheetsImport: React.FC<GoogleSheetsImportProps> = ({
               type="button"
               className={styles.importCardBtn}
               onClick={() => jsonFileInputRef.current?.click()}
+              disabled={isLoading}
             >
               Импортировать из JSON
             </button>
@@ -515,7 +534,7 @@ export const GoogleSheetsImport: React.FC<GoogleSheetsImportProps> = ({
               type="file"
               accept=".json,application/json"
               style={{ display: "none" }}
-              onChange={handleImportJsonFile}
+              onChange={handleImportJsonFileWithLoader}
             />
           </div>
           {/* CSV */}
@@ -563,9 +582,9 @@ export const GoogleSheetsImport: React.FC<GoogleSheetsImportProps> = ({
               происходит автоматически. Таблица должна быть доступна для всех.
             </div>
             <button
-              onClick={handleFetchGoogleSheet}
+              onClick={handleFetchGoogleSheetWithLoader}
               className={styles.importCardBtn}
-              disabled={loading}
+              disabled={loading || isLoading}
             >
               {loading ? "Загрузка..." : "Загрузить"}
             </button>
