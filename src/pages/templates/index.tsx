@@ -1,9 +1,17 @@
 import React from "react";
-import { useTemplates } from "../../shared/model/templates";
+import { useTemplatesStore } from "../../shared/store/templates";
+import { Button, Select, TextArea } from "../../shared/ui/base";
+import { useTemplatesServer } from "../../features/templates/useTemplatesServer";
 
 const TemplatesPage: React.FC = () => {
-  const { templates, selected, setSelected, upsertTemplate, renameTemplate, deleteTemplate } = useTemplates();
+  const templates = useTemplatesStore((s) => s.templates);
+  const selected = useTemplatesStore((s) => s.selected);
+  const setSelected = useTemplatesStore((s) => s.setSelected);
+  const upsertTemplate = useTemplatesStore((s) => s.upsertTemplate);
+  const renameTemplate = useTemplatesStore((s) => s.renameTemplate);
+  const deleteTemplate = useTemplatesStore((s) => s.deleteTemplate);
   const [value, setValue] = React.useState("");
+  const { uploadAll, fetchAll } = useTemplatesServer();
 
   React.useEffect(() => {
     const found = templates.find((t) => t.name === selected);
@@ -36,30 +44,40 @@ const TemplatesPage: React.FC = () => {
     if (confirm("Удалить выбранный шаблон?")) deleteTemplate(selected);
   };
 
+  const handleUploadAllToServer = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await uploadAll(templates);
+  };
+
+  const handleFetchFromServer = async () => {
+    const remote = await fetchAll();
+    if (Array.isArray(remote) && remote.length) {
+      remote.forEach((t) => upsertTemplate(t.name, t.value));
+    }
+  };
+
   return (
     <div style={{ padding: 16 }}>
       <h1>Шаблоны экспорта (PHP)</h1>
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-        <select value={selected} onChange={(e) => setSelected(e.target.value)}>
+        <Select value={selected} onChange={(e) => setSelected(e.target.value)}>
           {templates.map((t) => (
             <option key={t.name} value={t.name}>
               {t.name}
             </option>
           ))}
-        </select>
-        <button onClick={handleSave}>Сохранить</button>
-        <button onClick={handleRename} disabled={selected === "default"}>Переименовать</button>
-        <button onClick={handleDelete} disabled={selected === "default"}>Удалить</button>
+        </Select>
+        <Button onClick={handleSave}>Сохранить</Button>
+        <Button onClick={handleRename} disabled={selected === "default"}>Переименовать</Button>
+        <Button onClick={handleDelete} disabled={selected === "default"} variant="danger">Удалить</Button>
       </div>
-      <textarea
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        rows={10}
-        style={{ width: "100%", fontFamily: "monospace", fontSize: 14, borderRadius: 8, border: "1px solid #ddd", padding: 8 }}
-      />
+      <TextArea value={value} onChange={(e) => setValue(e.target.value)} rows={10} />
+      <form onSubmit={handleUploadAllToServer} style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
+        <Button type="submit">Отправить все шаблоны на сервер</Button>
+        <Button type="button" onClick={handleFetchFromServer} variant="secondary">Загрузить с сервера</Button>
+      </form>
     </div>
   );
 };
 
 export default TemplatesPage;
-

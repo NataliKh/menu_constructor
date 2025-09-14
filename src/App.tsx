@@ -12,23 +12,19 @@ import MenuExportPage from "./pages/menus/export";
 import MenuPreviewPage from "./pages/menus/preview";
 import ImportPage from "./pages/import";
 import TemplatesPage from "./pages/templates";
-import { MenusProvider } from "./shared/model/menus";
-import { TemplatesProvider } from "./shared/model/templates";
+import { AuthProvider, useAuth } from "./shared/auth/AuthProvider";
+import RequireAuth from "./shared/auth/RequireAuth";
+import LoginPage from "./pages/login";
+import ForbiddenPage from "./pages/forbidden";
 
 const App: React.FC = () => {
   return (
     <ToastContainer>
       <LoadingProvider>
-        <MenusProvider>
-          <TemplatesProvider>
+        <AuthProvider>
           <Loader />
           <BrowserRouter>
-          <div style={{ padding: 12, borderBottom: "1px solid #eee", marginBottom: 12, display: "flex", gap: 12 }}>
-            <Link to="/menus" style={{ textDecoration: "none" }}>Меню</Link>
-            <Link to="/import" style={{ textDecoration: "none" }}>Импорт</Link>
-            <Link to="/templates" style={{ textDecoration: "none" }}>Шаблоны</Link>
-            <Link to="/about" style={{ textDecoration: "none" }}>О проекте</Link>
-          </div>
+          <TopNav />
           <Routes>
             <Route path="/" element={<MenusListPage />} />
             <Route path="/menus" element={<MenusListPage />} />
@@ -39,15 +35,40 @@ const App: React.FC = () => {
               <Route path="preview" element={<MenuPreviewPage />} />
             </Route>
             <Route path="/import" element={<ImportPage />} />
-            <Route path="/templates" element={<TemplatesPage />} />
+            <Route element={<RequireAuth roles={["admin"]} />}>
+              <Route path="/templates" element={<TemplatesPage />} />
+            </Route>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/forbidden" element={<ForbiddenPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="*" element={<MenusListPage />} />
           </Routes>
           </BrowserRouter>
-          </TemplatesProvider>
-        </MenusProvider>
+        </AuthProvider>
       </LoadingProvider>
     </ToastContainer>
+  );
+};
+
+const TopNav: React.FC = () => {
+  const { isAuthenticated, user, logout } = useAuth();
+  return (
+    <div style={{ padding: 12, borderBottom: "1px solid var(--md-primary-light)", marginBottom: 12, display: "flex", gap: 12, alignItems: "center" }}>
+      <Link to="/menus" style={{ textDecoration: "none" }}>Меню</Link>
+      <Link to="/import" style={{ textDecoration: "none" }}>Импорт</Link>
+      <Link to="/templates" style={{ textDecoration: "none" }}>Шаблоны</Link>
+      <Link to="/about" style={{ textDecoration: "none" }}>О проекте</Link>
+      <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
+        {isAuthenticated ? (
+          <>
+            <span style={{ fontSize: 13, color: "#666" }}>{user?.username} ({user?.role})</span>
+            <button onClick={logout} style={{ height: 28, padding: "0 10px" }}>Выйти</button>
+          </>
+        ) : (
+          <Link to="/login" style={{ textDecoration: "none" }}>Войти</Link>
+        )}
+      </div>
+    </div>
   );
 };
 

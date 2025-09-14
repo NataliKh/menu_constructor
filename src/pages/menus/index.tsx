@@ -1,11 +1,19 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useMenus } from "../../shared/model/menus";
+import { useMenusStore } from "../../shared/store/menus";
+import { Button, Input } from "../../shared/ui/base";
+import { api } from "../../shared/api/client";
+import { useLoading } from "../../shared/loading/LoadingProvider";
+import { ToastContainerContext } from "../../shared/ui/ToastContainer";
 
 const MenusListPage: React.FC = () => {
-  const { list, addMenu, deleteMenu } = useMenus();
+  const list = useMenusStore((s) => s.list);
+  const addMenu = useMenusStore((s) => s.addMenu);
+  const deleteMenu = useMenusStore((s) => s.deleteMenu);
   const [name, setName] = React.useState("");
   const navigate = useNavigate();
+  const { withLoading } = useLoading();
+  const toast = React.useContext(ToastContainerContext);
 
   const handleCreate = () => {
     const m = addMenu(name.trim());
@@ -13,19 +21,48 @@ const MenusListPage: React.FC = () => {
     navigate(`/menus/${m.id}/edit`);
   };
 
+  const handleCreateOnServer = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const menuName = name.trim() || "Новое меню";
+    await withLoading(async () => {
+      try {
+        const created = await api.post<{ id: string; name: string }>(`/api/menus`, { name: menuName });
+        // sync local store
+        const m = addMenu(created.name);
+        navigate(`/menus/${m.id}/edit`);
+        toast?.notify("Меню создано на сервере", "success");
+      } catch (err) {
+        toast?.notify("Не удалось создать меню на сервере", "error");
+      }
+    });
+  };
+
   return (
     <div style={{ padding: 16 }}>
       <h1>Меню</h1>
-      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Название нового меню"
-          style={{ padding: 6, border: "1px solid #ccc", borderRadius: 6 }}
-          onKeyDown={(e) => e.key === "Enter" && handleCreate()}
-        />
-        <button onClick={handleCreate}>Создать</button>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Название нового меню"
+            onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+            style={{ minWidth: 260 }}
+          />
+          <Button onClick={handleCreate}>Создать локально</Button>
+        </div>
+        <form onSubmit={handleCreateOnServer} style={{ display: "flex", gap: 8 }}>
+          <Input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Название нового меню (сервер)"
+            style={{ minWidth: 260 }}
+            name="name"
+          />
+          <Button type="submit">Создать на сервере</Button>
+        </form>
       </div>
       <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
         {list.map((m) => (
@@ -33,7 +70,7 @@ const MenusListPage: React.FC = () => {
             <Link to={`/menus/${m.id}/edit`} style={{ textDecoration: "none" }}>
               {m.name}
             </Link>
-            <button onClick={() => deleteMenu(m.id)} title="Удалить">×</button>
+            <Button variant="danger" size="sm" onClick={() => deleteMenu(m.id)} title="Удалить">×</Button>
           </li>
         ))}
       </ul>
@@ -45,4 +82,3 @@ const MenusListPage: React.FC = () => {
 };
 
 export default MenusListPage;
-

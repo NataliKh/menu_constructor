@@ -1,8 +1,9 @@
 import React from "react";
 import { useParams } from "react-router-dom";
-import { useMenus } from "../../shared/model/menus";
+import { useMenusStore } from "../../shared/store/menus";
 import type { MenuItem } from "../../entities/menu";
-import { useTemplates } from "../../shared/model/templates";
+import { useTemplatesStore } from "../../shared/store/templates";
+import { Button, Select, TextArea } from "../../shared/ui/base";
 
 function removeEmptyChildren(items: any[]): any[] {
   return items.map((item: any) => {
@@ -54,9 +55,12 @@ function renderMenuWithTemplate(items: any[], template: string): string {
 
 const MenuExportPage: React.FC = () => {
   const { id } = useParams();
-  const { getById } = useMenus();
+  const getById = useMenusStore((s) => s.getById);
   const menu = id ? getById(id) : undefined;
-  const { templates, selected, setSelected, getSelectedValue } = useTemplates();
+  const templates = useTemplatesStore((s) => s.templates);
+  const selected = useTemplatesStore((s) => s.selected);
+  const setSelected = useTemplatesStore((s) => s.setSelected);
+  const getSelectedValue = useTemplatesStore((s) => s.getSelectedValue);
   const [phpPreview, setPhpPreview] = React.useState("");
 
   if (!menu) return null;
@@ -83,24 +87,20 @@ const MenuExportPage: React.FC = () => {
   return (
     <div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12 }}>
-        <button onClick={() => exportJSON(menu.items, menu.name)}>Скачать JSON</button>
-        <button onClick={handleGeneratePHP}>Сгенерировать PHP</button>
+        <Button onClick={() => exportJSON(menu.items, menu.name)}>Скачать JSON</Button>
+        <Button onClick={handleGeneratePHP}>Сгенерировать PHP</Button>
       </div>
 
       <div style={{ margin: "16px 0" }}>
         <div style={{ fontWeight: 600, marginBottom: 4 }}>Шаблон PHP:</div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-          <select
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-            style={{ fontSize: 15, borderRadius: 6, padding: "4px 10px" }}
-          >
+          <Select value={selected} onChange={(e) => setSelected(e.target.value)}>
             {templates.map((t) => (
               <option key={t.name} value={t.name}>
                 {t.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -108,11 +108,9 @@ const MenuExportPage: React.FC = () => {
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <span>PHP предпросмотр:</span>
-            <button onClick={handleDownloadPHP}>Скачать PHP</button>
+            <Button onClick={handleDownloadPHP}>Скачать PHP</Button>
           </div>
-          <pre style={{ background: "#f8f8f8", padding: 12, borderRadius: 8, minHeight: 120, overflowX: "auto" }}>
-            {phpPreview}
-          </pre>
+          <TextArea readOnly rows={10} value={phpPreview} />
         </div>
       )}
     </div>
@@ -120,4 +118,3 @@ const MenuExportPage: React.FC = () => {
 };
 
 export default MenuExportPage;
-

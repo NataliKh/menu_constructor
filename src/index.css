@@ -13,12 +13,10 @@
 
 a {
   font-weight: 500;
-  color: #1976d2;
+  color: var(--md-primary);
   text-decoration: inherit;
 }
-a:hover {
-  color: #1565c0;
-}
+a:hover { color: var(--md-primary); }
 
 body {
   margin: 0;
@@ -42,14 +40,14 @@ button {
   font-size: 1em;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1976d2;
+  background-color: var(--md-primary);
   color: #fff;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
 }
 button:hover {
-  background-color: #e3f2fd;
-  color: #1976d2;
+  background-color: var(--md-primary-light);
+  color: var(--md-primary);
 }
 button:focus,
 button:focus-visible {

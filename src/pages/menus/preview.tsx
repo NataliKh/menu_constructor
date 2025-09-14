@@ -1,11 +1,11 @@
 import React from "react";
 import { useParams } from "react-router-dom";
-import { useMenus } from "../../shared/model/menus";
+import { useMenusStore } from "../../shared/store/menus";
 import { MenuPreview } from "../../widgets/menu-preview/MenuPreview";
 
 const MenuPreviewPage: React.FC = () => {
   const { id } = useParams();
-  const { getById } = useMenus();
+  const getById = useMenusStore((s) => s.getById);
   const menu = id ? getById(id) : undefined;
   if (!menu) return null;
   return (
@@ -16,4 +16,3 @@ const MenuPreviewPage: React.FC = () => {
 };
 
 export default MenuPreviewPage;
-

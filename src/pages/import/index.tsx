@@ -1,11 +1,11 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { GoogleSheetsImport } from "../../features/google-sheets-import/GoogleSheetsImport";
-import { useMenus } from "../../shared/model/menus";
+import { useMenusStore } from "../../shared/store/menus";
 import type { MenuItem } from "../../entities/menu";
 
 const ImportPage: React.FC = () => {
-  const { addMenu } = useMenus();
+  const addMenu = useMenusStore((s) => s.addMenu);
   const navigate = useNavigate();
 
   const handleImport = (items: MenuItem[], name?: string) => {
@@ -22,4 +22,3 @@ const ImportPage: React.FC = () => {
 };
 
 export default ImportPage;
-
