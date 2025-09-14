@@ -4,7 +4,7 @@ import { useAuth } from "../../shared/auth/AuthProvider";
 import { Button, Input } from "../../shared/ui/base";
 
 const LoginPage: React.FC = () => {
-  const { login } = useAuth();
+  const { login, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation() as any;
   const [username, setUsername] = React.useState("");
@@ -12,16 +12,16 @@ const LoginPage: React.FC = () => {
 
   const from = location.state?.from?.pathname || "/menus";
 
+  const [mode, setMode] = React.useState<'login' | 'register'>('login');
+
   return (
     <div style={{ padding: 16, maxWidth: 420 }}>
-      <h1>Вход</h1>
-      <p style={{ color: "#666", marginTop: -8 }}>
-        Подсказка: введите логин <b>admin</b>, чтобы получить роль администратора.
-      </p>
+      <h1>{mode === 'login' ? 'Вход' : 'Регистрация'}</h1>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          await login(username, password);
+          if (mode === 'login') await login(username, password);
+          else await register(username, password);
           navigate(from, { replace: true });
         }}
         style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}
@@ -34,11 +34,15 @@ const LoginPage: React.FC = () => {
           Пароль
           <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" />
         </label>
-        <Button type="submit">Войти</Button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Button type="submit">{mode === 'login' ? 'Войти' : 'Зарегистрироваться'}</Button>
+          <Button type="button" variant="secondary" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
+            {mode === 'login' ? 'Регистрация' : 'У меня есть аккаунт'}
+          </Button>
+        </div>
       </form>
     </div>
   );
 };
 
 export default LoginPage;
-

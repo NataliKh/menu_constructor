@@ -1,4 +1,5 @@
 import React from "react";
+import { setAuthToken } from "../api/client";
 
 type Role = "user" | "admin";
 
@@ -11,6 +12,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
   login: (username: string, password: string) => Promise<void>;
+  register: (username: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -36,18 +38,37 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     else localStorage.removeItem(AUTH_KEY);
   }, [user]);
 
-  const login = async (username: string, _password: string) => {
-    // Demo auth: username 'admin' -> admin role, else user
-    const role: Role = username.trim().toLowerCase() === "admin" ? "admin" : "user";
-    setUser({ username, role });
-  };
+  async function login(username: string, password: string) {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    if (!res.ok) throw new Error("Login failed");
+    const data = await res.json();
+    setAuthToken(data.token);
+    setUser(data.user);
+  }
 
-  const logout = () => setUser(null);
+  async function register(username: string, password: string) {
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    if (!res.ok) throw new Error("Register failed");
+    const data = await res.json();
+    setAuthToken(data.token);
+    setUser(data.user);
+  }
+
+  const logout = () => { setUser(null); setAuthToken(null); };
 
   const value: AuthContextValue = React.useMemo(() => ({
     user,
     isAuthenticated: Boolean(user),
     login,
+    register,
     logout,
   }), [user]);
 
@@ -59,4 +80,3 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
-
