@@ -15,7 +15,7 @@ const MenusListPage: React.FC = () => {
   const navigate = useNavigate();
   const { withLoading } = useLoading();
   const toast = React.useContext(ToastContainerContext);
-  const { fetchAll } = useMenusServer();
+  const { fetchAll, deleteOne } = useMenusServer();
   const setAll = useMenusStore((s) => s.setAll);
 
   const handleCreate = () => {
@@ -87,7 +87,20 @@ const MenusListPage: React.FC = () => {
             <Link to={`/menus/${m.id}/edit`} style={{ textDecoration: "none" }}>
               {m.name}
             </Link>
-            <Button variant="danger" size="sm" onClick={() => deleteMenu(m.id)} title="Удалить">×</Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={async () => {
+                try {
+                  await deleteOne(m.id);
+                } finally {
+                  deleteMenu(m.id);
+                }
+              }}
+              title="Удалить (с сервера и локально)"
+            >
+              ×
+            </Button>
           </li>
         ))}
       </ul>

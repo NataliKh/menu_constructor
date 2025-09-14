@@ -14,6 +14,10 @@ export function useTemplatesServer() {
       return api.get<{ name: string; value: string }[]>("/api/templates");
     }, { error: "Не удалось загрузить шаблоны" });
 
-  return { uploadAll, fetchAll } as const;
-}
+  const deleteOne = async (name: string) =>
+    run(async () => {
+      await api.del(`/api/templates/${encodeURIComponent(name)}`);
+    }, { success: "Шаблон удалён на сервере", error: "Не удалось удалить шаблон" });
 
+  return { uploadAll, fetchAll, deleteOne } as const;
+}

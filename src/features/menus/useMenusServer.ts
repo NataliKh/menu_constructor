@@ -10,6 +10,10 @@ export function useMenusServer() {
       return api.get<SavedMenu[]>("/api/menus");
     }, { error: "Не удалось загрузить меню с сервера" });
 
-  return { fetchAll } as const;
-}
+  const deleteOne = async (id: string) =>
+    run(async () => {
+      await api.del(`/api/menus/${id}`);
+    }, { success: "Меню удалено на сервере", error: "Не удалось удалить меню на сервере" });
 
+  return { fetchAll, deleteOne } as const;
+}

@@ -11,7 +11,7 @@ const TemplatesPage: React.FC = () => {
   const renameTemplate = useTemplatesStore((s) => s.renameTemplate);
   const deleteTemplate = useTemplatesStore((s) => s.deleteTemplate);
   const [value, setValue] = React.useState("");
-  const { uploadAll, fetchAll } = useTemplatesServer();
+  const { uploadAll, fetchAll, deleteOne } = useTemplatesServer();
 
   React.useEffect(() => {
     const found = templates.find((t) => t.name === selected);
@@ -39,9 +39,14 @@ const TemplatesPage: React.FC = () => {
     renameTemplate(selected, name);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (selected === "default") return;
-    if (confirm("Удалить выбранный шаблон?")) deleteTemplate(selected);
+    if (!confirm("Удалить выбранный шаблон на сервере и локально?")) return;
+    try {
+      await deleteOne(selected);
+    } finally {
+      deleteTemplate(selected);
+    }
   };
 
   const handleUploadAllToServer = async (e: React.FormEvent<HTMLFormElement>) => {

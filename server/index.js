@@ -4,6 +4,9 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
+import { connectDB, isMongoEnabled } from './db.js';
+import { MenuModel } from './models/menu.js';
+import { TemplateModel } from './models/template.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,12 +38,19 @@ async function writeJSON(file, data) {
   await fs.writeFile(file, JSON.stringify(data, null, 2), 'utf8');
 }
 
+// try to connect MongoDB if URI provided
+await connectDB(process.env.MONGODB_URI);
+
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, mongo: isMongoEnabled() });
 });
 
 // Templates
 app.get('/api/templates', async (req, res) => {
+  if (isMongoEnabled()) {
+    const list = await TemplateModel.find({}).sort({ name: 1 }).lean();
+    return res.json(list.map(t => ({ name: t.name, value: t.value })));
+  }
   await ensureDataFiles();
   const templates = await readJSON(templatesFile);
   res.json(templates);
@@ -49,13 +59,36 @@ app.get('/api/templates', async (req, res) => {
 app.post('/api/templates/bulk', async (req, res) => {
   const { templates } = req.body || {};
   if (!Array.isArray(templates)) return res.status(400).json({ message: 'templates must be an array' });
+  if (isMongoEnabled()) {
+    await TemplateModel.deleteMany({});
+    if (templates.length) await TemplateModel.insertMany(templates);
+    return res.json({ ok: true });
+  }
   await ensureDataFiles();
   await writeJSON(templatesFile, templates);
   res.json({ ok: true });
 });
 
+app.delete('/api/templates/:name', async (req, res) => {
+  const { name } = req.params;
+  if (!name) return res.status(400).json({ message: 'name required' });
+  if (isMongoEnabled()) {
+    await TemplateModel.findOneAndDelete({ name });
+    return res.json({ ok: true });
+  }
+  await ensureDataFiles();
+  const list = await readJSON(templatesFile);
+  const next = list.filter((t) => t.name !== name);
+  await writeJSON(templatesFile, next);
+  res.json({ ok: true });
+});
+
 // Menus
 app.get('/api/menus', async (req, res) => {
+  if (isMongoEnabled()) {
+    const list = await MenuModel.find({}).sort({ createdAt: -1 }).lean();
+    return res.json(list.map(m => ({ id: m._id, name: m.name, items: m.items })));
+  }
   await ensureDataFiles();
   const list = await readJSON(menusFile);
   res.json(list);
@@ -63,6 +96,11 @@ app.get('/api/menus', async (req, res) => {
 
 app.get('/api/menus/:id', async (req, res) => {
   const { id } = req.params;
+  if (isMongoEnabled()) {
+    const found = await MenuModel.findById(id).lean();
+    if (!found) return res.status(404).json({ message: 'not found' });
+    return res.json({ id: found._id, name: found.name, items: found.items });
+  }
   await ensureDataFiles();
   const list = await readJSON(menusFile);
   const found = list.find((m) => m.id === id);
@@ -73,9 +111,13 @@ app.get('/api/menus/:id', async (req, res) => {
 app.post('/api/menus', async (req, res) => {
   const { name } = req.body || {};
   if (!name || typeof name !== 'string') return res.status(400).json({ message: 'name is required' });
+  const id = Date.now().toString() + '-' + randomUUID();
+  if (isMongoEnabled()) {
+    await MenuModel.create({ _id: id, name, items: [] });
+    return res.status(201).json({ id, name });
+  }
   await ensureDataFiles();
   const list = await readJSON(menusFile);
-  const id = Date.now().toString() + '-' + randomUUID();
   list.unshift({ id, name, items: [] });
   await writeJSON(menusFile, list);
   res.status(201).json({ id, name });
@@ -85,12 +127,30 @@ app.put('/api/menus/:id', async (req, res) => {
   const { id } = req.params;
   const { name, items } = req.body || {};
   if (!id) return res.status(400).json({ message: 'id required' });
+  if (isMongoEnabled()) {
+    await MenuModel.findByIdAndUpdate(id, { name: name || '', items: Array.isArray(items) ? items : [] }, { upsert: true });
+    return res.json({ ok: true });
+  }
   await ensureDataFiles();
   const list = await readJSON(menusFile);
   const idx = list.findIndex((m) => m.id === id);
   const next = { id, name: name || '', items: Array.isArray(items) ? items : [] };
   if (idx === -1) list.unshift(next); else list[idx] = next;
   await writeJSON(menusFile, list);
+  res.json({ ok: true });
+});
+
+app.delete('/api/menus/:id', async (req, res) => {
+  const { id } = req.params;
+  if (!id) return res.status(400).json({ message: 'id required' });
+  if (isMongoEnabled()) {
+    await MenuModel.findByIdAndDelete(id);
+    return res.json({ ok: true });
+  }
+  await ensureDataFiles();
+  const list = await readJSON(menusFile);
+  const next = list.filter((m) => m.id !== id);
+  await writeJSON(menusFile, next);
   res.json({ ok: true });
 });
 
