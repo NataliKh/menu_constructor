@@ -5,6 +5,7 @@ import { Button, Input } from "../../shared/ui/base";
 import { api } from "../../shared/api/client";
 import { useLoading } from "../../shared/loading/LoadingProvider";
 import { ToastContainerContext } from "../../shared/ui/ToastContainer";
+import { useMenusServer } from "../../features/menus/useMenusServer";
 
 const MenusListPage: React.FC = () => {
   const list = useMenusStore((s) => s.list);
@@ -14,6 +15,8 @@ const MenusListPage: React.FC = () => {
   const navigate = useNavigate();
   const { withLoading } = useLoading();
   const toast = React.useContext(ToastContainerContext);
+  const { fetchAll } = useMenusServer();
+  const setAll = useMenusStore((s) => s.setAll);
 
   const handleCreate = () => {
     const m = addMenu(name.trim());
@@ -63,6 +66,20 @@ const MenusListPage: React.FC = () => {
           />
           <Button type="submit">Создать на сервере</Button>
         </form>
+      </div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <Button
+          variant="secondary"
+          onClick={async () => {
+            const remote = await fetchAll();
+            if (Array.isArray(remote)) {
+              setAll(remote);
+              toast?.notify("Список меню загружен с сервера", "success");
+            }
+          }}
+        >
+          Загрузить меню с сервера
+        </Button>
       </div>
       <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
         {list.map((m) => (

@@ -17,6 +17,7 @@ interface MenusState {
   setMenuItems: (id: string, items: MenuItem[]) => void;
   setCurrent: (id: string | null) => void;
   getById: (id: string) => SavedMenu | undefined;
+  setAll: (list: SavedMenu[]) => void;
 }
 
 const MENU_LIST_KEY = "menu-constructor-list";
@@ -48,6 +49,7 @@ export const useMenusStore = create<MenusState>()(
       })),
       setCurrent: (id) => set({ currentId: id }),
       getById: (id) => get().list.find((m) => m.id === id),
+      setAll: (list) => set({ list, currentId: list[0]?.id ?? null }),
     }),
     {
       name: "menus-store",
@@ -74,4 +76,3 @@ useMenusStore.subscribe((state) => {
     );
   } catch {}
 });
-
