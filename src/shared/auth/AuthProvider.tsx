@@ -21,17 +21,14 @@ const AUTH_KEY = "menu-constructor-auth";
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
 export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
-  const [user, setUser] = React.useState<AuthUser | null>(null);
-  const didInit = React.useRef(false);
-
-  React.useEffect(() => {
-    if (didInit.current) return;
-    didInit.current = true;
+  const [user, setUser] = React.useState<AuthUser | null>(() => {
     try {
       const saved = localStorage.getItem(AUTH_KEY);
-      if (saved) setUser(JSON.parse(saved));
-    } catch {}
-  }, []);
+      return saved ? (JSON.parse(saved) as AuthUser) : null;
+    } catch {
+      return null;
+    }
+  });
 
   React.useEffect(() => {
     if (user) localStorage.setItem(AUTH_KEY, JSON.stringify(user));
@@ -72,7 +69,10 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     setUser(data.user);
   }
 
-  const logout = () => { setUser(null); setAuthToken(null); };
+  const logout = () => {
+    setUser(null);
+    setAuthToken(null);
+  };
 
   const value: AuthContextValue = React.useMemo(() => ({
     user,
