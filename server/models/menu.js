@@ -20,6 +20,7 @@ MenuItemSchema.add({ children: { type: [MenuItemSchema], default: [] } });
 const MenuSchema = new mongoose.Schema(
   {
     _id: { type: String, required: true }, // keep compatibility with frontend id
+    userId: { type: String, index: true },
     name: { type: String, required: true },
     items: { type: [MenuItemSchema], default: [] },
   },
@@ -27,4 +28,3 @@ const MenuSchema = new mongoose.Schema(
 );
 
 export const MenuModel = mongoose.models.Menu || mongoose.model('Menu', MenuSchema);
-

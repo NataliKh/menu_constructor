@@ -97,12 +97,11 @@ const TemplatesPage: React.FC = () => {
       </div>
       <TextArea value={value} onChange={(e) => setValue(e.target.value)} rows={10} />
       <form onSubmit={handleUploadAllToServer} className={styles._formRow}>
-        <Button type="submit">Отправить все шаблоны на сервер</Button>
-        <Button type="button" onClick={handleFetchFromServer} variant="secondary">Загрузить с сервера</Button>
+        <Button type="submit">Отправить все шаблоны</Button>
+        <Button type="button" onClick={handleFetchFromServer} variant="secondary">Загрузить</Button>
       </form>
     </Section>
   );
 };
 
 export default TemplatesPage;
-

@@ -8,28 +8,58 @@ import { ensureDataFiles, readJSON, writeJSON, menusFile } from '../storage/file
 
 const router = Router();
 
-router.get('/menus', asyncHandler(async (req, res) => {
+router.get('/menus', requireAuth, asyncHandler(async (req, res) => {
+  const userId = req.user?.sub;
+  const isAdmin = req.user?.role === 'admin';
+  const { userId: qUserId, name, q } = req.query || {};
+  const nameQuery = typeof name === 'string' && name.trim() ? name.trim() : (typeof q === 'string' && q.trim() ? q.trim() : '');
+
   if (isMongoEnabled()) {
-    const list = await MenuModel.find({}).sort({ createdAt: -1 }).lean();
+    const where = {};
+    if (!isAdmin) {
+      where.userId = userId;
+    } else if (typeof qUserId === 'string' && qUserId.trim()) {
+      where.userId = qUserId.trim();
+    }
+    if (nameQuery) {
+      where.name = new RegExp(nameQuery, 'i');
+    }
+    const list = await MenuModel.find(where).sort({ createdAt: -1 }).lean();
     return res.json(list.map(m => ({ id: m._id, name: m.name, items: m.items })));
   }
+
   await ensureDataFiles();
   const list = await readJSON(menusFile);
-  res.json(list);
+  let filtered = Array.isArray(list) ? list : [];
+  if (!isAdmin) {
+    filtered = filtered.filter((m) => m.userId === userId);
+  } else if (typeof qUserId === 'string' && qUserId.trim()) {
+    filtered = filtered.filter((m) => m.userId === qUserId.trim());
+  }
+  if (nameQuery) {
+    const rx = new RegExp(nameQuery, 'i');
+    filtered = filtered.filter((m) => typeof m.name === 'string' && rx.test(m.name));
+  }
+  res.json(filtered.map(m => ({ id: m.id, name: m.name, items: m.items })));
 }));
 
-router.get('/menus/:id', asyncHandler(async (req, res) => {
+router.get('/menus/:id', requireAuth, asyncHandler(async (req, res) => {
   const { id } = req.params;
+  const userId = req.user?.sub;
+  const isAdmin = req.user?.role === 'admin';
   if (isMongoEnabled()) {
-    const found = await MenuModel.findById(id).lean();
+    const where = isAdmin ? { _id: id } : { _id: id, userId };
+    const found = await MenuModel.findOne(where).lean();
     if (!found) return res.status(404).json({ message: 'not found' });
     return res.json({ id: found._id, name: found.name, items: found.items });
   }
   await ensureDataFiles();
   const list = await readJSON(menusFile);
-  const found = list.find((m) => m.id === id);
+  const found = Array.isArray(list)
+    ? list.find((m) => m.id === id && (isAdmin || m.userId === userId))
+    : null;
   if (!found) return res.status(404).json({ message: 'not found' });
-  res.json(found);
+  res.json({ id: found.id, name: found.name, items: found.items });
 }));
 
 router.post('/menus', requireAuth, asyncHandler(async (req, res) => {
@@ -37,12 +67,12 @@ router.post('/menus', requireAuth, asyncHandler(async (req, res) => {
   if (!name || typeof name !== 'string') return res.status(400).json({ message: 'name is required' });
   const id = Date.now().toString() + '-' + randomUUID();
   if (isMongoEnabled()) {
-    await MenuModel.create({ _id: id, name, items: Array.isArray(items) ? items : [] });
+    await MenuModel.create({ _id: id, userId: req.user?.sub, name, items: Array.isArray(items) ? items : [] });
     return res.status(201).json({ id, name });
   }
   await ensureDataFiles();
   const list = await readJSON(menusFile);
-  list.unshift({ id, name, items: Array.isArray(items) ? items : [] });
+  list.unshift({ id, userId: req.user?.sub, name, items: Array.isArray(items) ? items : [] });
   await writeJSON(menusFile, list);
   res.status(201).json({ id, name });
 }));
@@ -51,14 +81,25 @@ router.put('/menus/:id', requireAuth, asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { name, items } = req.body || {};
   if (!id) return res.status(400).json({ message: 'id required' });
+  const userId = req.user?.sub;
   if (isMongoEnabled()) {
-    await MenuModel.findByIdAndUpdate(id, { name: name || '', items: Array.isArray(items) ? items : [] }, { upsert: true });
+    const update = { name: name || '', items: Array.isArray(items) ? items : [] };
+    const found = await MenuModel.findOneAndUpdate({ _id: id, userId }, update, { upsert: true, new: true, setDefaultsOnInsert: true });
+    // ensure userId is set on upsert
+    if (found && !found.userId) {
+      found.userId = userId;
+      await found.save();
+    }
+    if (!found) return res.status(404).json({ message: 'not found' });
     return res.json({ ok: true });
   }
   await ensureDataFiles();
   const list = await readJSON(menusFile);
-  const idx = list.findIndex((m) => m.id === id);
-  const next = { id, name: name || '', items: Array.isArray(items) ? items : [] };
+  const idx = Array.isArray(list) ? list.findIndex((m) => m.id === id && m.userId === userId) : -1;
+  const next = { id, userId, name: name || '', items: Array.isArray(items) ? items : [] };
+  if (!Array.isArray(list)) {
+    return res.status(500).json({ message: 'storage error' });
+  }
   if (idx === -1) list.unshift(next); else list[idx] = next;
   await writeJSON(menusFile, list);
   res.json({ ok: true });
@@ -66,14 +107,18 @@ router.put('/menus/:id', requireAuth, asyncHandler(async (req, res) => {
 
 router.delete('/menus/:id', requireAuth, asyncHandler(async (req, res) => {
   const { id } = req.params;
+  const userId = req.user?.sub;
   if (!id) return res.status(400).json({ message: 'id required' });
   if (isMongoEnabled()) {
-    await MenuModel.findByIdAndDelete(id);
+    const resDb = await MenuModel.findOneAndDelete({ _id: id, userId });
+    if (!resDb) return res.status(404).json({ message: 'not found' });
     return res.json({ ok: true });
   }
   await ensureDataFiles();
   const list = await readJSON(menusFile);
-  const next = list.filter((m) => m.id !== id);
+  if (!Array.isArray(list)) return res.status(500).json({ message: 'storage error' });
+  const next = list.filter((m) => !(m.id === id && m.userId === userId));
+  if (next.length === list.length) return res.status(404).json({ message: 'not found' });
   await writeJSON(menusFile, next);
   res.json({ ok: true });
 }));

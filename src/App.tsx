@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
 import "./App.css";
 import { ToastContainer } from "./shared/ui/ToastContainer";
 import { LoadingProvider } from "./shared/loading/LoadingProvider";
@@ -26,13 +26,15 @@ const App: React.FC = () => {
           <BrowserRouter>
             <TopNav />
             <Routes>
-              <Route path="/" element={<MenusListPage />} />
-              <Route path="/menus" element={<MenusListPage />} />
-              <Route path="/menus/:id" element={<MenuLayout />}>
-                <Route index element={<MenuEditPage />} />
-                <Route path="edit" element={<MenuEditPage />} />
-                <Route path="export" element={<MenuExportPage />} />
-                <Route path="preview" element={<MenuPreviewPage />} />
+              <Route element={<RequireAuth />}>
+                <Route path="/" element={<MenusListPage />} />
+                <Route path="/menus" element={<MenusListPage />} />
+                <Route path="/menus/:id" element={<MenuLayout />}>
+                  <Route index element={<MenuEditPage />} />
+                  <Route path="edit" element={<MenuEditPage />} />
+                  <Route path="export" element={<MenuExportPage />} />
+                  <Route path="preview" element={<MenuPreviewPage />} />
+                </Route>
               </Route>
               <Route path="/import" element={<ImportPage />} />
               <Route element={<RequireAuth roles={["admin"]} />}>
@@ -40,7 +42,7 @@ const App: React.FC = () => {
               </Route>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/forbidden" element={<ForbiddenPage />} />
-              <Route path="*" element={<MenusListPage />} />
+              <Route path="*" element={<Navigate to="/menus" replace />} />
             </Routes>
           </BrowserRouter>
         </AuthProvider>
@@ -71,4 +73,3 @@ const TopNav: React.FC = () => {
 };
 
 export default App;
-
