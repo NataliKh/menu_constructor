@@ -35,11 +35,9 @@ const App: React.FC = () => {
                   <Route path="export" element={<MenuExportPage />} />
                   <Route path="preview" element={<MenuPreviewPage />} />
                 </Route>
-              </Route>
-              <Route path="/import" element={<ImportPage />} />
-              <Route element={<RequireAuth roles={["admin"]} />}>
                 <Route path="/templates" element={<TemplatesPage />} />
               </Route>
+              <Route path="/import" element={<ImportPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/forbidden" element={<ForbiddenPage />} />
               <Route path="*" element={<Navigate to="/menus" replace />} />
@@ -55,6 +53,9 @@ const TopNav: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuth();
   return (
     <div className={navStyles._nav}>
+      <Link to="/menus" className={navStyles._logo} aria-label="Go to menus list">
+        <img src="/logoheader.svg" alt="Menu Constructor logo" />
+      </Link>
       <Link to="/menus" className={navStyles._link}>Меню</Link>
       <Link to="/import" className={navStyles._link}>Импорт</Link>
       <Link to="/templates" className={navStyles._link}>Шаблоны</Link>
@@ -73,3 +74,4 @@ const TopNav: React.FC = () => {
 };
 
 export default App;
+

@@ -35,9 +35,8 @@ const MenuEditPage: React.FC = () => {
       </div>
       <MenuEditor value={items} onChange={(v) => setItems(v)} />
       <div className={styles._saveBlock}>
-        <SectionTitle level={2}>Сохранение меню на сервер</SectionTitle>
         <form onSubmit={(e) => { e.preventDefault(); submit(); }} className={styles._fieldRow}>
-          <Button type="submit">Отправить</Button>
+          <Button type="submit">Сохранить</Button>
         </form>
         {preview && (
           <div>
