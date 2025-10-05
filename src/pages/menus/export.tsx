@@ -6,14 +6,41 @@ import { useTemplatesServer } from "../../features/templates/useTemplatesServer"
 import { Button, Select, TextArea, Section, SectionTitle } from "../../shared/ui/base";
 import styles from "./Export.module.css";
 
-function removeEmptyChildren(items: any[]): any[] {
-  return items.map((item: any) => {
-    const newItem: any = { ...item };
-    if (newItem.children) {
-      newItem.children = removeEmptyChildren(newItem.children);
-      if (newItem.children.length === 0) delete newItem.children;
+const DEFAULT_TEMPLATE = `<li class="<?= htmlspecialchars($item['className'] ?? '') ?>">
+  <a href="<?= htmlspecialchars($item['uri'] ?? '#') ?>">
+    <?= htmlspecialchars($item['text'] ?? '') ?>
+  </a>
+  <?php if (!empty($item['children'])): ?>
+    <ul>
+      <?= renderMenu($item['children']); ?>
+    </ul>
+  <?php endif; ?>
+</li>`;
+
+type Template = { name: string; value: string };
+type LoadedMenu = { id: string; name: string; items: MenuItem[] };
+
+function normalizeTemplates(list?: Template[] | null): Template[] {
+  if (!Array.isArray(list) || list.length === 0) {
+    return [{ name: "default", value: DEFAULT_TEMPLATE }];
+  }
+  const withDefault = list.map((tpl) =>
+    tpl.name === "default" && !tpl.value.trim() ? { ...tpl, value: DEFAULT_TEMPLATE } : tpl
+  );
+  if (withDefault.some((tpl) => tpl.name === "default")) {
+    return withDefault;
+  }
+  return [{ name: "default", value: DEFAULT_TEMPLATE }, ...withDefault];
+}
+
+function removeEmptyChildren(items: MenuItem[]): MenuItem[] {
+  return items.map((item) => {
+    const next: MenuItem = { ...item };
+    if (next.children) {
+      next.children = removeEmptyChildren(next.children);
+      if (!next.children.length) delete next.children;
     }
-    return newItem;
+    return next;
   });
 }
 
@@ -31,41 +58,44 @@ function exportJSON(menu: MenuItem[], name: string) {
 
 const MenuExportPage: React.FC = () => {
   const { id } = useParams();
-  const [menu, setMenu] = React.useState<{ id: string; name: string; items: MenuItem[] } | null>(null);
   const { fetchAll } = useTemplatesServer();
-  const [templates, setTemplates] = React.useState<{ name: string; value: string }[]>([]);
-  const [selected, setSelected] = React.useState<string>("default");
+
+  const [menu, setMenu] = React.useState<LoadedMenu | null>(null);
+  const [templates, setTemplates] = React.useState<Template[]>(normalizeTemplates([]));
+  const [selectedTemplate, setSelectedTemplate] = React.useState<string>("default");
+  const [phpPreview, setPhpPreview] = React.useState("");
+
   React.useEffect(() => {
-    let alive = true;
-    async function load() {
+    let cancelled = false;
+    (async () => {
       if (!id) return;
-      const data = await api.get<{ id: string; name: string; items: MenuItem[] }>(`/api/menus/${id}`);
-      if (!alive) return;
-      setMenu(data);
-    }
-    load();
-    return () => { alive = false; };
+      const data = await api.get<LoadedMenu>(`/api/menus/${id}`);
+      if (!cancelled) setMenu(data);
+    })();
+    return () => { cancelled = true; };
   }, [id]);
+
   React.useEffect(() => {
+    let cancelled = false;
     (async () => {
       const remote = await fetchAll();
-      if (Array.isArray(remote) && remote.length) {
-        setTemplates(remote);
-        setSelected(remote[0].name);
-      }
+      if (cancelled) return;
+      const normalized = normalizeTemplates(remote);
+      setTemplates(normalized);
+      setSelectedTemplate((prev) =>
+        normalized.some((tpl) => tpl.name === prev) ? prev : normalized[0]?.name ?? "default"
+      );
     })();
+    return () => { cancelled = true; };
   }, [fetchAll]);
-  const [phpPreview, setPhpPreview] = React.useState("");
 
   if (!menu) return null;
 
   const handleGeneratePHP = () => {
-    const tpl = templates.find(t => t.name === selected)?.value ?? "";
-    const functionBody = `function renderMenu($items) {\n    $out = '';\n    foreach ($items as $item) {\n        $out .= <<<HTML\n" . renderMenuItem($item) . "\nHTML;\n    }\n    return $out;\n}\n\nfunction renderMenuItem($item) {\n    $out = '';\n    // --- Пользовательский шаблон ---\n    $out .= <<<HTML\n${tpl}\nHTML;\n    return $out;\n}`;
-    const example = `// пример использования:\necho '<ul>' . renderMenu($menuArray) . '</ul>';`;
-    setPhpPreview(
-      `<?php\n// Генерация меню с помощью шаблона\n${functionBody}\n\n${example}\n?>`
-    );
+    const template = templates.find((tpl) => tpl.name === selectedTemplate)?.value ?? DEFAULT_TEMPLATE;
+    const functionBody = `function renderMenu($items) {\n    \$out = '';\n    foreach ($items as $item) {\n        \$out .= <<<HTML\n" . renderMenuItem($item) . "\nHTML;\n    }\n    return \$out;\n}\n\nfunction renderMenuItem($item) {\n    \$out = '';\n    // --- customize markup here ---\n    \$out .= <<<HTML\n${template}\nHTML;\n    return \$out;\n}`;
+    const example = `// Example usage:\necho '<ul>' . renderMenu($menuArray) . '</ul>';`;
+    setPhpPreview(`<?php\n// Generated PHP helpers for menu export\n${functionBody}\n\n${example}\n?>`);
   };
 
   const handleDownloadPHP = () => {
@@ -80,7 +110,7 @@ const MenuExportPage: React.FC = () => {
 
   return (
     <Section>
-      <SectionTitle level={1}>Экспорт меню</SectionTitle>
+      <SectionTitle level={1}>Menu Export</SectionTitle>
       <div className={styles._row}>
         <Button onClick={() => exportJSON(menu.items, menu.name)}>Скачать JSON</Button>
         <Button onClick={handleGeneratePHP}>Сгенерировать PHP</Button>
@@ -89,10 +119,10 @@ const MenuExportPage: React.FC = () => {
       <div>
         <div className={styles._label}>Шаблон PHP:</div>
         <div className={styles._selectRow}>
-          <Select value={selected} onChange={(e) => setSelected(e.target.value)}>
-            {templates.map((t) => (
-              <option key={t.name} value={t.name}>
-                {t.name}
+          <Select value={selectedTemplate} onChange={(event) => setSelectedTemplate(event.target.value)}>
+            {templates.map((tpl) => (
+              <option key={tpl.name} value={tpl.name}>
+                {tpl.name}
               </option>
             ))}
           </Select>
