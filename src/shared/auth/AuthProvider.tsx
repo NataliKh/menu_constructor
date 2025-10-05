@@ -1,5 +1,6 @@
 import React from "react";
-import { setAuthToken } from "../api/client";
+import { api, getAuthToken, setAuthToken, setUnauthorizedHandler } from "../api/client";
+import { ToastContainerContext } from "../ui/ToastContainer";
 
 type Role = "user" | "admin";
 
@@ -21,6 +22,7 @@ const AUTH_KEY = "menu-constructor-auth";
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
 export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
+  const toast = React.useContext(ToastContainerContext);
   const [user, setUser] = React.useState<AuthUser | null>(() => {
     try {
       const saved = localStorage.getItem(AUTH_KEY);
@@ -69,10 +71,53 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     setUser(data.user);
   }
 
-  const logout = () => {
+  const logout = React.useCallback(() => {
     setUser(null);
     setAuthToken(null);
-  };
+  }, []);
+
+  React.useEffect(() => {
+    const handler = (status: number) => {
+      logout();
+      if (status === 401) {
+        toast?.notify("Сессия истекла, выполните вход", "warning", 4000);
+      } else {
+        toast?.notify("Нет доступа, авторизуйтесь", "error", 4000);
+      }
+    };
+    setUnauthorizedHandler(handler);
+    return () => setUnauthorizedHandler(null);
+  }, [logout, toast]);
+
+  React.useEffect(() => {
+    if (!getAuthToken() && user) {
+      logout();
+    }
+  }, [user, logout]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    if (!getAuthToken()) {
+      return () => {
+        cancelled = true;
+      };
+    }
+    (async () => {
+      try {
+        const res = await api.get<{ user: AuthUser }>("/api/auth/me");
+        if (!cancelled) {
+          setUser(res?.user ?? null);
+        }
+      } catch {
+        if (!cancelled) {
+          logout();
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [logout]);
 
   const value: AuthContextValue = React.useMemo(() => ({
     user,
@@ -80,7 +125,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     login,
     register,
     logout,
-  }), [user]);
+  }), [user, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

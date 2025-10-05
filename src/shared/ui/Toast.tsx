@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import styles from "./Toast.module.css";
 
-export type ToastType = "success" | "error" | "info";
+export type ToastType = "success" | "error" | "info" | "warning";
 
 export interface ToastProps {
   message: string;
@@ -35,6 +35,10 @@ export const Toast: React.FC<ToastProps> = ({
     bg = "#eebbc3";
     color = "#232946";
   }
+  if (type === "warning") {
+    bg = "#fef3c7";
+    color = "#92400e";
+  }
 
   return (
     <div
@@ -63,6 +67,7 @@ export const Toast: React.FC<ToastProps> = ({
       {type === "success" && <span style={{ fontSize: 20 }}>✅</span>}
       {type === "error" && <span style={{ fontSize: 20 }}>⛔</span>}
       {type === "info" && <span style={{ fontSize: 20 }}>ℹ️</span>}
+      {type === "warning" && <span style={{ fontSize: 20 }}>⚠️</span>}
       <span style={{ flex: 1 }}>{message}</span>
       <span style={{ fontSize: 20, marginLeft: 8, opacity: 0.5 }}>&times;</span>
     </div>

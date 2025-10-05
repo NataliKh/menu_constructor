@@ -4,6 +4,7 @@ export interface ApiError extends Error {
 
 const baseUrl = (import.meta as any).env?.VITE_API_URL || ""; // e.g. http://localhost:3000
 let authToken: string | null = null;
+let unauthorizedHandler: ((status: number) => void) | null = null;
 
 export function setAuthToken(token: string | null) {
   authToken = token;
@@ -11,6 +12,14 @@ export function setAuthToken(token: string | null) {
     if (token) localStorage.setItem('auth-token', token);
     else localStorage.removeItem('auth-token');
   } catch {}
+}
+
+export function getAuthToken() {
+  return authToken;
+}
+
+export function setUnauthorizedHandler(handler: ((status: number) => void) | null) {
+  unauthorizedHandler = handler;
 }
 
 // init from localStorage
@@ -25,14 +34,26 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     },
     ...init,
   });
-  const text = await resp.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: any = null;
+  let text: string | null = null;
+  try {
+    text = await resp.text();
+    data = text ? JSON.parse(text) : null;
+  } catch (parseError) {
+    if (resp.ok) {
+      return null as T;
+    }
+  }
   if (!resp.ok) {
-    const err: ApiError = new Error(data?.message || `HTTP ${resp.status}`);
+    if (resp.status === 401) {
+      unauthorizedHandler?.(resp.status);
+    }
+    const message = data?.message || (text ?? '').trim() || `HTTP ${resp.status}`;
+    const err: ApiError = new Error(message);
     err.status = resp.status;
     throw err;
   }
-  return data as T;
+  return (data ?? null) as T;
 }
 
 export const api = {
@@ -40,4 +61,5 @@ export const api = {
   post: <T>(path: string, body?: any) => request<T>(path, { method: "POST", body: body ? JSON.stringify(body) : undefined }),
   put: <T>(path: string, body?: any) => request<T>(path, { method: "PUT", body: body ? JSON.stringify(body) : undefined }),
   del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+  setUnauthorizedHandler,
 };

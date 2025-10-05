@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { ensureDefault } from '../services/templates.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,8 +14,8 @@ export async function ensureDataFiles() {
   try { await fs.mkdir(dataDir, { recursive: true }); } catch {}
   try { await fs.access(menusFile); } catch { await fs.writeFile(menusFile, JSON.stringify([],null,2)); }
   try { await fs.access(templatesFile); } catch {
-    const defaultTemplates = [{ name: 'default', value: `<li>\n  <a href="{{uri}}">{{text}}</a>\n  {{#if children}}\n    <ul>\n      {{children}}\n    </ul>\n  {{/if}}\n</li>` }];
-    await fs.writeFile(templatesFile, JSON.stringify(defaultTemplates,null,2));
+    const defaults = ensureDefault([]);
+    await fs.writeFile(templatesFile, JSON.stringify(defaults,null,2));
   }
 }
 
