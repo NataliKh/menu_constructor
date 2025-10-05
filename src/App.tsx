@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
 import "./App.css";
 import { ToastContainer } from "./shared/ui/ToastContainer";
@@ -51,14 +51,19 @@ const App: React.FC = () => {
 
 const TopNav: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuth();
+
   return (
     <div className={navStyles._nav}>
-      <Link to="/menus" className={navStyles._logo} aria-label="Go to menus list">
+      <Link to="/menus" className={navStyles._logo} aria-label="Перейти к списку меню">
         <img src="/logoheader.svg" alt="Menu Constructor logo" />
       </Link>
-      <Link to="/menus" className={navStyles._link}>Меню</Link>
-      <Link to="/import" className={navStyles._link}>Импорт</Link>
-      <Link to="/templates" className={navStyles._link}>Шаблоны</Link>
+      {isAuthenticated && (
+        <>
+          <Link to="/menus" className={navStyles._link}>Меню</Link>
+          <Link to="/import" className={navStyles._link}>Импорт</Link>
+          <Link to="/templates" className={navStyles._link}>Шаблоны</Link>
+        </>
+      )}
       <div className={navStyles._spacer}>
         {isAuthenticated ? (
           <>
@@ -72,6 +77,7 @@ const TopNav: React.FC = () => {
     </div>
   );
 };
-
 export default App;
+
+
 
