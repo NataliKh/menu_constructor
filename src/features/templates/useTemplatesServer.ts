@@ -8,19 +8,19 @@ export function useTemplatesServer() {
   const uploadAll = React.useCallback(async (templates: { name: string; value: string }[]) =>
     run(async () => {
       await api.post("/api/templates/bulk", { templates });
-    }, { success: "Шаблоны отправлены на сервер", error: "Не удалось отправить шаблоны" })
+    }, { success: "Шаблоны сохранены", error: "Не удалось отправить шаблоны" })
   , [run]);
 
   const fetchAll = React.useCallback(async () =>
     run(async () => {
       return api.get<{ name: string; value: string }[]>("/api/templates");
-    }, { error: "Не удалось загрузить шаблоны" })
+    }, { error: "Не удалось получить шаблоны" })
   , [run]);
 
   const deleteOne = React.useCallback(async (name: string) =>
     run(async () => {
       await api.del(`/api/templates/${encodeURIComponent(name)}`);
-    }, { success: "Шаблон удалён на сервере", error: "Не удалось удалить шаблон" })
+    }, { success: "Шаблон удалён", error: "Не удалось удалить шаблон" })
   , [run]);
 
   return { uploadAll, fetchAll, deleteOne } as const;

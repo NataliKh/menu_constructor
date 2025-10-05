@@ -1,3 +1,4 @@
 ._controls { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-._formRow { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-
+._formRow { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+._footerRow { display: flex; gap: 12px; align-items: center; margin-top: 12px; justify-content: space-between; }
+._hint { display: block; color: #666; font-size: 12px; }
