@@ -11,48 +11,48 @@ function validateCredentials(username, password) {
   const fieldErrors = {};
   const u = typeof username === 'string' ? username.trim() : '';
   const p = typeof password === 'string' ? password : '';
-  if (!u) fieldErrors.username = 'username is required';
-  if (!p) fieldErrors.password = 'password is required';
-  if (u && u.length < 3) fieldErrors.username = 'username must be at least 3 chars';
-  if (p && p.length < 6) fieldErrors.password = 'password must be at least 6 chars';
+  if (!u) fieldErrors.username = 'Укажите логин';
+  if (!p) fieldErrors.password = 'Укажите пароль';
+  if (u && u.length < 3) fieldErrors.username = 'Логин должен содержать минимум 3 символа';
+  if (p && p.length < 6) fieldErrors.password = 'Пароль должен содержать минимум 6 символов';
   const ok = Object.keys(fieldErrors).length === 0;
   return { ok, username: u, password: p, fieldErrors };
 }
 
-// Registration: forbid creating admin, allow only non-admin users
+// Регистрация: запрещаем создавать администратора, разрешаем только обычных пользователей
 router.post('/auth/register', asyncHandler(async (req, res) => {
   const { username, password } = req.body || {};
   const v = validateCredentials(username, password);
-  if (!v.ok) return res.status(400).json({ message: 'invalid input', fieldErrors: v.fieldErrors });
-  if (v.username === 'admin') return res.status(403).json({ message: 'admin registration is disabled' });
+  if (!v.ok) return res.status(400).json({ message: 'Некорректные данные', fieldErrors: v.fieldErrors });
+  if (v.username === 'admin') return res.status(403).json({ message: 'Регистрация администратора отключена' });
 
-  // Fallback without MongoDB: issue a token for regular user
+  // Без MongoDB: выдаём токен обычного пользователя
   if (!isMongoEnabled()) {
     const token = createToken({ sub: v.username, username: v.username, role: 'user' });
     return res.status(201).json({ token, user: { username: v.username, role: 'user' } });
   }
 
   const exists = await UserModel.findOne({ username: v.username });
-  if (exists) return res.status(409).json({ message: 'user exists' });
+  if (exists) return res.status(409).json({ message: 'Пользователь уже существует' });
   const passwordHash = bcrypt.hashSync(v.password, 10);
   const user = await UserModel.create({ username: v.username, passwordHash, role: 'user' });
   const token = createToken({ sub: user._id.toString(), username: user.username, role: user.role });
   res.status(201).json({ token, user: { username: user.username, role: user.role } });
 }));
 
-// Login: admin is always admin; create admin lazily if not exists (with ADMIN_PASSWORD)
+// Вход: админ всегда админ; создаём при первом входе (по ADMIN_PASSWORD)
 router.post('/auth/login', asyncHandler(async (req, res) => {
   const { username, password } = req.body || {};
   const v = validateCredentials(username, password);
-  if (!v.ok) return res.status(400).json({ message: 'invalid input', fieldErrors: v.fieldErrors });
+  if (!v.ok) return res.status(400).json({ message: 'Некорректные данные', fieldErrors: v.fieldErrors });
 
   const isAdminLogin = v.username === 'admin';
 
-  // Fallback without MongoDB
+  // Без MongoDB
   if (!isMongoEnabled()) {
     if (isAdminLogin) {
       const adminPass = process.env.ADMIN_PASSWORD || 'admin123';
-      if (v.password !== adminPass) return res.status(401).json({ message: 'invalid credentials' });
+      if (v.password !== adminPass) return res.status(401).json({ message: 'Неверный логин или пароль' });
       const token = createToken({ sub: v.username, username: v.username, role: 'admin' });
       return res.json({ token, user: { username: v.username, role: 'admin' } });
     }
@@ -60,22 +60,22 @@ router.post('/auth/login', asyncHandler(async (req, res) => {
     return res.json({ token, user: { username: v.username, role: 'user' } });
   }
 
-  // With MongoDB
+  // С MongoDB
   let user = await UserModel.findOne({ username: v.username });
 
   if (!user) {
-    if (!isAdminLogin) return res.status(401).json({ message: 'invalid credentials' });
-    // admin login and user not exists: create admin if password matches ADMIN_PASSWORD
+    if (!isAdminLogin) return res.status(401).json({ message: 'Неверный логин или пароль' });
+    // вход администратора: создаём при совпадении ADMIN_PASSWORD
     const adminPass = process.env.ADMIN_PASSWORD || 'admin123';
-    if (v.password !== adminPass) return res.status(401).json({ message: 'invalid credentials' });
+    if (v.password !== adminPass) return res.status(401).json({ message: 'Неверный логин или пароль' });
     const passwordHash = bcrypt.hashSync(v.password, 10);
     user = await UserModel.create({ username: 'admin', passwordHash, role: 'admin' });
   } else {
     const ok = bcrypt.compareSync(v.password, user.passwordHash);
-    if (!ok) return res.status(401).json({ message: 'invalid credentials' });
+    if (!ok) return res.status(401).json({ message: 'Неверный логин или пароль' });
   }
 
-  // Ensure admin stays admin
+  // Гарантируем роль администратора
   if (user.username === 'admin' && user.role !== 'admin') {
     user.role = 'admin';
     await user.save();

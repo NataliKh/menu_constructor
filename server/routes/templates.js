@@ -37,7 +37,7 @@ router.post('/templates/bulk', requireAuth, asyncHandler(async (req, res) => {
   const { templates } = req.body || {};
   const validation = validateTemplates(templates);
   if (!validation.ok) {
-    return res.status(400).json({ message: 'invalid templates', errors: validation.errors });
+    return res.status(400).json({ message: 'Некорректные шаблоны', errors: validation.errors });
   }
   const normalized = validation.normalized;
 
@@ -53,8 +53,8 @@ router.post('/templates/bulk', requireAuth, asyncHandler(async (req, res) => {
 
 router.delete('/templates/:name', requireAuth, asyncHandler(async (req, res) => {
   const { name } = req.params;
-  if (!name) return res.status(400).json({ message: 'name required' });
-  if (name === 'default') return res.status(400).json({ message: 'default template cannot be removed' });
+  if (!name) return res.status(400).json({ message: 'Требуется указать имя шаблона' });
+  if (name === 'default') return res.status(400).json({ message: 'Шаблон \"default\" нельзя удалить' });
   if (isMongoEnabled()) {
     await TemplateModel.findOneAndDelete({ name });
     const list = await TemplateModel.find({}).sort({ name: 1 }).lean();
@@ -69,15 +69,16 @@ router.delete('/templates/:name', requireAuth, asyncHandler(async (req, res) => 
   await ensureDataFiles();
   const list = await readJSON(templatesFile);
   const rawList = Array.isArray(list) ? list : [];
-  const filtered = rawList.filter((t) => t?.name !== name).map((t) => ({
-    name: typeof t?.name === 'string' ? t.name : '',
-    value: typeof t?.value === 'string' ? t.value : '',
-  })).filter((t) => t.name);
+  const filtered = rawList
+    .filter((t) => t?.name !== name)
+    .map((t) => ({
+      name: typeof t?.name === 'string' ? t.name : '',
+      value: typeof t?.value === 'string' ? t.value : '',
+    }))
+    .filter((t) => t.name);
   const next = ensureDefault(filtered);
   await writeJSON(templatesFile, next);
   res.json({ ok: true });
 }));
 
 export default router;
-
-

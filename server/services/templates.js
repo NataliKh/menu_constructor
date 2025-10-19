@@ -23,7 +23,7 @@ function normalizeEntry(raw) {
 
 export function validateTemplates(list) {
   if (!Array.isArray(list)) {
-    return { ok: false, errors: ['templates must be an array'] };
+    return { ok: false, errors: ['Список шаблонов должен быть массивом'] };
   }
 
   const normalized = [];
@@ -33,15 +33,15 @@ export function validateTemplates(list) {
   list.forEach((tpl, index) => {
     const entry = normalizeEntry(tpl);
     if (!entry) {
-      errors.push(`template at index ${index} is invalid`);
+      errors.push(`Шаблон с индексом ${index} содержит ошибки`);
       return;
     }
     if (seen.has(entry.name)) {
-      errors.push(`template name "${entry.name}" is duplicated`);
+      errors.push(`Шаблон с именем "${entry.name}" уже существует`);
       return;
     }
     if (!entry.value) {
-      errors.push(`template "${entry.name}" has empty value`);
+      errors.push(`Шаблон "${entry.name}" имеет пустое содержимое`);
       return;
     }
     seen.add(entry.name);

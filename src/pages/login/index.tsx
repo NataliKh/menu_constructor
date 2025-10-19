@@ -34,7 +34,7 @@ const LoginPage: React.FC = () => {
             }
             navigate(from, { replace: true });
           } catch (err) {
-            // err может быть объектом с полем fieldErrors с сервера
+            // ошибки приходят через message и fieldErrors из запроса
             const anyErr = err as any;
             const msg = anyErr?.message || (err instanceof Error ? err.message : String(err));
             const fieldErrors = anyErr?.fieldErrors as { username?: string; password?: string } | undefined;

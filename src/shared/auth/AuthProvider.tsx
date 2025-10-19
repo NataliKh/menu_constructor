@@ -47,7 +47,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     const data = text ? JSON.parse(text) : null;
     if (!res.ok) {
       const details = data?.fieldErrors || undefined;
-      const msg = data?.message || "Login failed";
+      const msg = data?.message || "Не удалось выполнить вход";
       throw { message: msg, fieldErrors: details } as any;
     }
     setAuthToken(data.token);
@@ -64,7 +64,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     const data = text ? JSON.parse(text) : null;
     if (!res.ok) {
       const details = data?.fieldErrors || undefined;
-      const msg = data?.message || "Register failed";
+      const msg = data?.message || "Не удалось зарегистрироваться";
       throw { message: msg, fieldErrors: details } as any;
     }
     setAuthToken(data.token);
@@ -80,7 +80,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     const handler = (status: number) => {
       logout();
       if (status === 401) {
-        toast?.notify("Сессия истекла, выполните вход", "warning", 4000);
+        toast?.notify("Сессия завершена, авторизуйтесь снова", "warning", 4000);
       } else {
         toast?.notify("Нет доступа, авторизуйтесь", "error", 4000);
       }

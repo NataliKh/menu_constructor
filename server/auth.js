@@ -10,21 +10,20 @@ export function createToken(payload) {
 export function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-  if (!token) return res.status(401).json({ message: 'unauthorized' });
+  if (!token) return res.status(401).json({ message: 'Требуется авторизация' });
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     req.user = decoded;
     next();
   } catch (e) {
-    return res.status(401).json({ message: 'invalid token' });
+    return res.status(401).json({ message: 'Недействительный токен' });
   }
 }
 
 export function requireRole(role) {
   return function (req, res, next) {
-    if (!req.user) return res.status(401).json({ message: 'unauthorized' });
-    if (req.user.role !== role) return res.status(403).json({ message: 'forbidden' });
+    if (!req.user) return res.status(401).json({ message: 'Требуется авторизация' });
+    if (req.user.role !== role) return res.status(403).json({ message: 'Доступ запрещен' });
     next();
   };
 }
-
